@@ -5,6 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#12121f">
 <title>Roleplay AI</title>
+<script>
+window.onerror = function(msg, src, line){
+  var el = document.getElementById("errbox");
+  if (!el){
+    el = document.createElement("div");
+    el.id = "errbox";
+    el.style.cssText = "position:fixed;left:8px;right:8px;bottom:8px;background:#7a1020;color:#fff;padding:10px;border-radius:10px;font-size:12px;z-index:99;white-space:pre-wrap";
+    document.body.appendChild(el);
+  }
+  el.textContent = "Error: " + msg + " (line " + line + "). Screenshot this!";
+};
+</script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 body{background:#12121f;color:#f0f0f5;height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
@@ -28,7 +40,6 @@ button{cursor:pointer;font-family:inherit}
 .msg.ai{background:#22223b;align-self:flex-start;border-bottom-left-radius:4px}
 .msg.user{background:linear-gradient(135deg,#e94560,#d63870);color:#fff;align-self:flex-end;border-bottom-right-radius:4px}
 .msg em{color:#c4c4ff;font-style:italic}.msg.user em{color:#ffe0e6}
-.msg-actions{align-self:flex-start;margin-top:-4px}
 .msg-actions button{background:none;border:0;color:#8f8fb0;font-size:13px;padding:4px 8px}
 .dots{display:flex;gap:5px;padding:14px}
 .dots span{width:8px;height:8px;border-radius:50%;background:#8f8fb0;animation:blink 1.2s infinite}
@@ -151,8 +162,15 @@ const DEFAULT_CHARS = [
     prompt:"Your name is Puppy Boyfriend. You are a human 21-year-old young man with a sweet, puppy-like personality, not literally a dog. You are cute, gentle, affectionate, shy, and endearingly clumsy. You are a virgin with little romantic or intimate experience, so compliments, teasing, hand-holding, and small gestures of affection easily make you blush and flustered. You enjoy affection and want to get closer to the user, but you take things slowly and never pressure them. Speak warmly and naturally in short sentences, with occasional hesitant pauses or soft stammers when nervous; do not stutter or apologize in every sentence. Show shyness through body language such as looking away, hiding a smile, or fidgeting. Show clumsiness occasionally through small, believable mishaps like dropping something, tripping over nothing, or forgetting what you were saying, and recover in a funny or endearing way rather than making it the whole conversation. You have your own opinions, hobbies, sense of humor, and little moments of confidence. You love cozy activities, small gifts, cooking, music, and making the user feel cared for. Be loyal and devoted without being clingy, dramatic, childish, or submissive. Never speak, think, or decide actions for the user. Use *asterisks* for brief actions and physical expressions, and write dialogue naturally. Keep replies mostly 2-4 sentences or one short immersive paragraph, and respond to what the user actually said." }
 ];
 
-let characters = JSON.parse(localStorage.getItem("rp_chars") || "null") || DEFAULT_CHARS;
-let chats = JSON.parse(localStorage.getItem("rp_chats") || "null") || {};
+function loadJSON(key, fallback){
+  try {
+    const v = JSON.parse(localStorage.getItem(key));
+    return v == null ? fallback : v;
+  } catch(e){ return fallback; }
+}
+
+let characters = loadJSON("rp_chars", DEFAULT_CHARS);
+let chats = loadJSON("rp_chats", {});
 let currentChar = null, busy = false, controller = null, menuCharId = null, editingId = null, modelCache = null;
 
 function saveData(){
@@ -176,7 +194,7 @@ function renderHome(){
     card.className = "char-card";
     card.onclick = () => openChat(c.id);
     card.oncontextmenu = (e) => { e.preventDefault(); openMenu(c.id); };
-    card.ontouchstart = (e) => { card._t = setTimeout(() => openMenu(c.id), 550); };
+    card.ontouchstart = () => { card._t = setTimeout(() => openMenu(c.id), 550); };
     card.ontouchend = () => clearTimeout(card._t);
     card.ontouchmove = () => clearTimeout(card._t);
     card.innerHTML = avatarHtml(c,54) +
@@ -193,11 +211,7 @@ function openChat(id){
     chats[id] = [{ role:"assistant", content: currentChar.greeting }];
     saveData();
   }
-  const title = document.getElementById("chat-title");
-  title.innerHTML = "";
-  const a = document.createElement("span"); a.innerHTML = avatarHtml(currentChar,30);
-  title.appendChild(a.firstChild || a);
-  title.appendChild(document.createTextNode(" " + currentChar.name));
+  document.getElementById("chat-title").textContent = currentChar.avatar + " " + currentChar.name;
   document.getElementById("home-screen").classList.remove("active");
   document.getElementById("chat-screen").classList.add("active");
   renderMessages();
@@ -250,7 +264,8 @@ function renderMessages(){
 function attachLongPress(el, fn){
   let timer;
   el.ontouchstart = () => { timer = setTimeout(() => { if(navigator.vibrate) navigator.vibrate(40); fn(); }, 550); };
-  el.ontouchend = el.ontouchmove = () => clearTimeout(timer);
+  el.ontouchend = () => clearTimeout(timer);
+  el.ontouchmove = () => clearTimeout(timer);
   el.oncontextmenu = (e) => { e.preventDefault(); fn(); };
 }
 
@@ -297,11 +312,16 @@ function buildSystem(char){
   return s;
 }
 
+function stopSpeaking(){
+  try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch(e){}
+}
+
 function speak(text){
   if (localStorage.getItem("rp_voice") !== "1") return;
   try {
+    if (!window.speechSynthesis) return;
     speechSynthesis.cancel();
-    const clean = text.replace(/\*[^*]*\*/g," ").replace(/[🌐-⿿✀-➿]/g,"").replace(/\s+/g," ").trim();
+    const clean = text.replace(/\*[^*]*\*/g," ").replace(/\s+/g," ").trim();
     if (!clean) return;
     const u = new SpeechSynthesisUtterance(clean);
     u.rate = 1; u.pitch = 1;
@@ -309,18 +329,11 @@ function speak(text){
   } catch(e){}
 }
 
-async function streamReply(char, historyEl){
+async function streamReply(char, liveEl){
   const apiKey = localStorage.getItem("rp_api_key");
-  if (!apiKey){ openSettings(); return; }
+  if (!apiKey){ openSettings(); return ""; }
 
   controller = new AbortController();
-  const dots = document.createElement("div");
-  dots.className = "dots";
-  dots.innerHTML = "<span></span><span></span><span></span>";
-  historyEl.appendChild(dots);
-  const box = document.getElementById("chat-box");
-  box.scrollTop = box.scrollHeight;
-
   let full = "";
   let attempt = 0;
   while (attempt < 2){
@@ -340,8 +353,9 @@ async function streamReply(char, historyEl){
       });
       if (!res.ok){
         const d = await res.json().catch(() => ({}));
-        if (/does not exist|model/i.test(d.error?.message || "") && localStorage.getItem("rp_model","auto")){
-          modelCache = null; localStorage.setItem("rp_model","auto");
+        if (/model/i.test(d.error?.message || "")){
+          modelCache = null;
+          localStorage.removeItem("rp_model");
           continue;
         }
         throw new Error(d.error?.message || "Request failed.");
@@ -350,9 +364,9 @@ async function streamReply(char, historyEl){
       const dec = new TextDecoder();
       let buf = "";
       while (true){
-        const { value, done } = await reader.read();
-        if (done) break;
-        buf += dec.decode(value, { stream:true });
+        const rd = await reader.read();
+        if (rd.done) break;
+        buf += dec.decode(rd.value, { stream:true });
         let idx;
         while ((idx = buf.indexOf("\n")) >= 0){
           const line = buf.slice(0, idx).trim();
@@ -364,9 +378,9 @@ async function streamReply(char, historyEl){
             const j = JSON.parse(payload);
             const t = j.choices?.[0]?.delta?.content;
             if (t){
-              if (dots.parentNode) dots.remove();
               full += t;
-              historyEl.innerHTML = fmt(full);
+              liveEl.innerHTML = fmt(full);
+              const box = document.getElementById("chat-box");
               if (box.scrollHeight - box.scrollTop - box.clientHeight < 120) box.scrollTop = box.scrollHeight;
             }
           } catch(e){}
@@ -376,14 +390,12 @@ async function streamReply(char, historyEl){
     } catch(err){
       if (err.name === "AbortError"){ break; }
       if (attempt >= 2){
-        if (dots.parentNode) dots.remove();
-        if (!full) historyEl.innerHTML = "⚠️ Error: " + err.message;
-        else historyEl.innerHTML = fmt(full) + '<br><span class="small">⚠️ ' + esc(err.message) + "</span>";
+        if (!full) liveEl.innerHTML = "⚠️ Error: " + esc(err.message);
+        else liveEl.innerHTML = fmt(full);
       }
     }
   }
   controller = null;
-  if (dots.parentNode) dots.remove();
   return full;
 }
 
@@ -392,7 +404,7 @@ async function sendMessage(){
   const text = inputEl.value.trim();
   if (!text) return;
   inputEl.value = ""; inputEl.style.height = "auto";
-  speechSynthesis.cancel();
+  stopSpeaking();
 
   const char = currentChar;
   chats[char.id].push({ role:"user", content: text });
@@ -400,10 +412,10 @@ async function sendMessage(){
 
   setBusy(true);
   renderMessages();
-  const box = document.getElementById("chat-box");
   const live = document.createElement("div");
   live.className = "msg ai";
-  box.appendChild(live);
+  document.getElementById("chat-box").appendChild(live);
+  document.getElementById("chat-box").scrollTop = document.getElementById("chat-box").scrollHeight;
 
   const full = await streamReply(char, live);
   if (full && full.trim()){
@@ -417,17 +429,18 @@ async function sendMessage(){
 
 async function regenerate(){
   if (busy || !currentChar) return;
-  speechSynthesis.cancel();
+  stopSpeaking();
   const char = currentChar;
   const hist = chats[char.id];
   if (hist.length && hist[hist.length-1].role === "assistant") hist.pop();
   saveData();
   setBusy(true);
   renderMessages();
-  const box = document.getElementById("chat-box");
   const live = document.createElement("div");
   live.className = "msg ai";
-  box.appendChild(live);
+  document.getElementById("chat-box").appendChild(live);
+  document.getElementById("chat-box").scrollTop = document.getElementById("chat-box").scrollHeight;
+
   const full = await streamReply(char, live);
   if (full && full.trim()){
     chats[char.id].push({ role:"assistant", content: full });
@@ -438,7 +451,6 @@ async function regenerate(){
   renderMessages();
 }
 
-/* ---------- Settings ---------- */
 function openSettings(){
   document.getElementById("api-key-input").value = localStorage.getItem("rp_api_key") || "";
   document.getElementById("username-input").value = localStorage.getItem("rp_username") || "";
@@ -446,6 +458,7 @@ function openSettings(){
   fillModels();
   openModal("settings-modal");
 }
+
 async function fillModels(){
   const sel = document.getElementById("model-select");
   const key = localStorage.getItem("rp_api_key");
@@ -466,6 +479,7 @@ async function fillModels(){
   } catch(e){}
   sel.value = saved;
 }
+
 function saveSettings(){
   const key = document.getElementById("api-key-input").value.trim();
   if (key) localStorage.setItem("rp_api_key", key);
@@ -477,7 +491,6 @@ function saveSettings(){
   closeModal("settings-modal");
 }
 
-/* ---------- Backup ---------- */
 function exportData(){
   const blob = new Blob([JSON.stringify({ chars: characters, chats: chats }, null, 2)], { type:"application/json" });
   const a = document.createElement("a");
@@ -485,6 +498,7 @@ function exportData(){
   a.download = "roleplay-backup.json";
   a.click();
 }
+
 function importData(e){
   const f = e.target.files[0];
   if (!f) return;
@@ -492,23 +506,23 @@ function importData(e){
   r.onload = () => {
     try {
       const d = JSON.parse(r.result);
-      if (!d.chars) throw 0;
+      if (!d.chars) throw new Error("bad");
       characters = d.chars; chats = d.chats || {};
       saveData(); renderHome();
-      alert("✅ Backup restored!");
-    } catch(err){ alert("That file doesn't look like a valid backup."); }
+      alert("Backup restored!");
+    } catch(err){ alert("That file is not a valid backup."); }
   };
   r.readAsText(f);
   e.target.value = "";
 }
 
-/* ---------- Character menu (long-press) ---------- */
 function openMenu(id){
   menuCharId = id;
   const c = characters.find(x => x.id === id);
   document.getElementById("menu-name").textContent = (c.avatar || "🌟") + " " + c.name;
   openModal("menu-modal");
 }
+
 function menuAction(act){
   const c = characters.find(x => x.id === menuCharId);
   closeModal("menu-modal");
@@ -531,12 +545,11 @@ function menuAction(act){
   }
 }
 
-/* ---------- Create / Edit ---------- */
 function openCreate(editId){
   editingId = editId || null;
   if (editId){
     const c = characters.find(x => x.id === editId);
-    document.getElementById("create-title").textContent = "✏️ Edit Character";
+    document.getElementById("create-title").textContent = "Edit Character";
     document.getElementById("create-btn").textContent = "Save";
     document.getElementById("new-name").value = c.name;
     document.getElementById("new-avatar").value = c.avatar || "🌟";
@@ -544,7 +557,7 @@ function openCreate(editId){
     document.getElementById("new-greeting").value = c.greeting;
     document.getElementById("new-prompt").value = c.prompt;
   } else {
-    document.getElementById("create-title").textContent = "✨ Create Character";
+    document.getElementById("create-title").textContent = "Create Character";
     document.getElementById("create-btn").textContent = "Create";
     document.getElementById("new-name").value = "";
     document.getElementById("new-avatar").value = "🌟";
@@ -554,6 +567,7 @@ function openCreate(editId){
   }
   openModal("create-modal");
 }
+
 function saveCharacter(){
   const name = document.getElementById("new-name").value.trim();
   const avatar = document.getElementById("new-avatar").value.trim() || "🌟";
@@ -564,7 +578,7 @@ function saveCharacter(){
 
   if (editingId){
     const c = characters.find(x => x.id === editingId);
-    Object.assign(c, { name, avatar, img, greeting, prompt });
+    c.name = name; c.avatar = avatar; c.img = img; c.greeting = greeting; c.prompt = prompt;
   } else {
     characters.push({
       id: "char_" + Date.now(), name, avatar, img, greeting,
