@@ -1,597 +1,805 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#12121f">
-<title>Roleplay AI</title>
-<script>
-window.onerror = function(msg, src, line){
-  var el = document.getElementById("errbox");
-  if (!el){
-    el = document.createElement("div");
-    el.id = "errbox";
-    el.style.cssText = "position:fixed;left:8px;right:8px;bottom:8px;background:#7a1020;color:#fff;padding:10px;border-radius:10px;font-size:12px;z-index:99;white-space:pre-wrap";
-    document.body.appendChild(el);
-  }
-  el.textContent = "Error: " + msg + " (line " + line + "). Screenshot this!";
-};
-</script>
+<title>Roleplay AI Pro v4</title>
 <style>
-*{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-body{background:#12121f;color:#f0f0f5;height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
-header{background:linear-gradient(135deg,#1b1b2f,#221a3a);padding:12px 14px;padding-top:calc(12px + env(safe-area-inset-top));display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid #2b2b45}
-header h1{font-size:17px;display:flex;align-items:center;gap:8px;min-width:0}
-header h1 .himg{width:30px;height:30px;border-radius:50%;object-fit:cover}
-.screen{display:none;flex:1;flex-direction:column;overflow:hidden}
+:root{--accent:#e94560;--accent-soft:rgba(233,69,96,.16)}
+[data-theme="dark"]{--bg:#12121f;--panel:#1b1b2f;--panel2:#22223b;--text:#f2f2f8;--muted:#a6a6c2;--border:#2d2d47;--input:#10101d;--danger:#ff5a5a}
+[data-theme="light"]{--bg:#f5f5fb;--panel:#ffffff;--panel2:#ececff;--text:#1a1a2e;--muted:#66667f;--border:#dddded;--input:#f0f0f8;--danger:#d93636}
+*{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
+body{background:var(--bg);color:var(--text);height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden;touch-action:manipulation}
+button{cursor:pointer;font:inherit}
+input,textarea,select{background:var(--input);color:var(--text);border:1px solid var(--border);border-radius:12px;padding:11px 13px;font-size:16px;width:100%;outline:none}
+input:focus,textarea:focus,select:focus{border-color:var(--accent)}
+textarea{resize:vertical;line-height:1.45}
+.screen{display:none;flex:1;flex-direction:column;min-height:0}
 .screen.active{display:flex}
-button{cursor:pointer;font-family:inherit}
-.icon-btn{background:#2b2b45;color:#fff;border:0;border-radius:10px;padding:9px 12px;font-size:14px;flex-shrink:0}
-#search{margin:12px 14px 0;background:#1b1b2f;border:1px solid #2b2b45;color:#fff;border-radius:12px;padding:11px 14px;font-size:15px;outline:none}
-#home-list{padding:14px;overflow-y:auto;display:flex;flex-direction:column;gap:12px;flex:1}
-.char-card{background:linear-gradient(145deg,#1b1b2f,#1e1c33);border:1px solid #2b2b45;border-radius:16px;padding:14px;display:flex;align-items:center;gap:14px;animation:fadein .25s ease}
-@keyframes fadein{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-.avatar{width:54px;height:54px;border-radius:50%;background:#2b2b45;display:flex;align-items:center;justify-content:center;font-size:27px;flex-shrink:0;overflow:hidden}
-.avatar img{width:100%;height:100%;object-fit:cover}
-.char-info{min-width:0}.char-info h2{font-size:16px;margin-bottom:5px}.char-info p{font-size:13px;color:#aaaac5;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.fab{margin:12px 14px calc(16px + env(safe-area-inset-bottom));padding:15px;background:linear-gradient(135deg,#e94560,#c2317a);color:#fff;border:0;border-radius:14px;font-size:16px;font-weight:bold}
-#chat-box{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
-.msg{max-width:85%;padding:11px 14px;border-radius:16px;line-height:1.5;font-size:15px;word-wrap:break-word;animation:fadein .2s ease}
-.msg.ai{background:#22223b;align-self:flex-start;border-bottom-left-radius:4px}
-.msg.user{background:linear-gradient(135deg,#e94560,#d63870);color:#fff;align-self:flex-end;border-bottom-right-radius:4px}
-.msg em{color:#c4c4ff;font-style:italic}.msg.user em{color:#ffe0e6}
-.msg-actions button{background:none;border:0;color:#8f8fb0;font-size:13px;padding:4px 8px}
-.dots{display:flex;gap:5px;padding:14px}
-.dots span{width:8px;height:8px;border-radius:50%;background:#8f8fb0;animation:blink 1.2s infinite}
-.dots span:nth-child(2){animation-delay:.2s}.dots span:nth-child(3){animation-delay:.4s}
-@keyframes blink{0%,80%,100%{opacity:.25}40%{opacity:1}}
-#input-bar{background:#1b1b2f;padding:10px;padding-bottom:calc(10px + env(safe-area-inset-bottom));display:flex;gap:8px;border-top:1px solid #2b2b45;align-items:flex-end}
-#msg-input{flex:1;min-width:0;background:#12121f;color:#fff;border:1px solid #2b2b45;border-radius:20px;padding:11px 15px;font-size:16px;outline:none;resize:none;max-height:110px;line-height:1.4}
-#send-btn{background:#e94560;color:#fff;border:0;border-radius:50%;width:44px;height:44px;font-size:18px;flex-shrink:0}
-#send-btn.stop{background:#565677}
-.modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.78);align-items:center;justify-content:center;padding:16px;z-index:10}
+.topbar{background:var(--panel);padding:13px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid var(--border)}
+.brand{font-size:19px;font-weight:800}
+.icon-btn{background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:12px;padding:9px 12px;min-width:44px}
+.search-wrap{display:flex;gap:8px;padding:12px 14px 8px}
+.search-wrap select{width:auto;flex-shrink:0}
+#chips-row{display:flex;gap:8px;overflow-x:auto;padding:2px 14px 10px;scrollbar-width:none}
+.chip{white-space:nowrap;padding:8px 13px;border-radius:20px;background:var(--panel);border:1px solid var(--border);color:var(--text)}
+.chip.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.stats{padding:0 16px 10px;color:var(--muted);font-size:13px}
+#home-list{flex:1;overflow-y:auto;padding:0 14px 14px;display:flex;flex-direction:column;gap:12px}
+.char-card{position:relative;background:var(--panel);border:1px solid var(--border);border-radius:18px;padding:14px;display:flex;gap:13px}
+.avatar{width:54px;height:54px;border-radius:50%;background:var(--panel2);display:flex;align-items:center;justify-content:center;font-size:27px;flex-shrink:0;overflow:hidden}
+.avatar img,.mini-avatar img,#form-avatar-preview img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
+.char-info{min-width:0;flex:1;padding-right:76px}
+.card-actions{position:absolute;top:10px;right:10px;display:flex;gap:6px}
+.mini-btn{width:34px;height:34px;border-radius:10px;background:var(--panel2);border:1px solid var(--border);font-size:16px}
+.tags{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0}
+.tag{background:var(--accent-soft);border:1px solid var(--border);padding:3px 8px;border-radius:20px;font-size:11px}
+.preview{color:var(--muted);font-size:13px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.meta{margin-top:7px;font-size:12px;color:var(--muted)}
+.fab{margin:0 14px 14px;padding:15px;background:var(--accent);color:#fff;border:0;border-radius:14px;font-weight:800;font-size:16px}
+.empty{padding:40px 20px;text-align:center;color:var(--muted);line-height:1.6}
+#bottom-nav{display:flex;background:var(--panel);border-top:1px solid var(--border);padding:8px 6px calc(8px + env(safe-area-inset-bottom));gap:6px}
+.nav-btn{flex:1;background:transparent;color:var(--muted);border:0;border-radius:12px;padding:11px 4px;font-size:13px;font-weight:700}
+.nav-btn.active{background:var(--accent-soft);color:var(--text)}
+.scroll{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:14px}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:11px}
+.card h2{font-size:16px}
+.row{display:flex;gap:9px}.row>*{flex:1}
+.btn-primary{background:var(--accent);color:#fff;border:0;border-radius:12px;padding:12px;font-weight:800}
+.btn-secondary{background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:12px;padding:12px;font-weight:700}
+.btn-danger{background:transparent;color:var(--danger);border:1px solid var(--danger);border-radius:12px;padding:12px;font-weight:700}
+label{font-size:13px;color:var(--muted);font-weight:600}
+.small{font-size:13px;color:var(--muted);line-height:1.45}
+.segmented{display:flex;background:var(--input);border:1px solid var(--border);border-radius:12px;padding:4px;gap:4px}
+.segmented button{flex:1;padding:9px;border:0;border-radius:9px;background:transparent;color:var(--text);font-weight:700}
+.segmented button.active{background:var(--accent);color:#fff}
+.swatches{display:flex;gap:11px}
+.swatch{width:38px;height:38px;border-radius:50%;border:3px solid var(--border)}
+.swatch.active{outline:3px solid var(--text);outline-offset:2px}
+.check-row{display:flex;align-items:center;gap:10px;font-size:15px;color:var(--text)}
+.check-row input{width:auto}
+.chat-header{display:flex;gap:8px;align-items:center;padding:10px 12px;background:var(--panel);border-bottom:1px solid var(--border)}
+.chat-id{flex:1;display:flex;gap:10px;align-items:center;min-width:0;text-align:left;background:transparent;border:0;color:var(--text);padding:4px}
+.mini-avatar{width:42px;height:42px;border-radius:50%;background:var(--panel2);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;overflow:hidden}
+#chat-title{font-weight:800;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.subtitle{font-size:12px;color:var(--muted)}
+#chat-box{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:14px}
+.msg-wrap{align-self:flex-start;max-width:86%}
+.msg-wrap.user{align-self:flex-end}
+.msg{padding:11px 14px;border-radius:18px;line-height:1.5;font-size:15.5px;word-wrap:break-word;white-space:pre-wrap;user-select:none;-webkit-user-select:none}
+.msg.longpress{outline:2px solid var(--accent);transform:scale(1.02)}
+.msg-wrap.ai .msg{background:var(--panel2);border:1px solid var(--border);border-bottom-left-radius:5px}
+.msg-wrap.user .msg{background:var(--accent);color:#fff;border-bottom-right-radius:5px}
+.msg-wrap.user .msg em{color:#fff}
+.msg-meta{display:flex;align-items:center;gap:8px;margin-top:4px;font-size:11px;color:var(--muted);padding:0 4px}
+.msg-wrap.user .msg-meta{justify-content:flex-end}
+.msg-action{background:transparent;border:0;color:var(--muted);font-size:16px;padding:2px 6px}
+#suggestions-row{display:flex;gap:8px;overflow-x:auto;padding:10px 12px 2px}
+.suggest{white-space:nowrap;background:var(--accent-soft);border:1px solid var(--border);color:var(--text);padding:9px 13px;border-radius:20px}
+#continue-row{padding:8px 12px 0}
+.continue-btn{width:100%;background:transparent;border:1.5px dashed var(--accent);color:var(--accent);padding:10px;border-radius:12px;font-weight:700}
+#input-bar{background:var(--panel);padding:10px 10px calc(10px + env(safe-area-inset-bottom));display:flex;gap:8px;align-items:flex-end;border-top:1px solid var(--border)}
+#msg-input{flex:1;max-height:120px;resize:none;border-radius:22px;padding:12px 15px}
+#mic-btn,#send-btn{width:45px;height:45px;border-radius:50%;flex-shrink:0;border:0;font-size:19px}
+#mic-btn{background:var(--panel2);color:var(--text);border:1px solid var(--border)}
+#send-btn{background:var(--accent);color:#fff}
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);align-items:flex-end;justify-content:center;z-index:50}
 .modal-bg.open{display:flex}
-.modal{background:#1b1b2f;width:100%;max-width:430px;border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:10px;max-height:92vh;overflow-y:auto}
-.modal h2{font-size:19px}.modal label{font-size:13px;color:#b5b5d0}
-.modal input,.modal textarea,.modal select{width:100%;background:#12121f;color:#fff;border:1px solid #2b2b45;border-radius:10px;padding:11px;font-size:16px}
-.modal textarea{min-height:105px;resize:vertical}
-.small{font-size:13px;color:#aaaac5;line-height:1.4}
-.row{display:flex;gap:8px;margin-top:6px}
-.btn-primary{flex:1;background:#e94560;color:#fff;border:0;border-radius:10px;padding:12px;font-size:15px;font-weight:bold}
-.btn-secondary{flex:1;background:#2b2b45;color:#fff;border:0;border-radius:10px;padding:12px;font-size:15px}
-.toggle-row{display:flex;align-items:center;justify-content:space-between;background:#12121f;border:1px solid #2b2b45;border-radius:10px;padding:11px}
-.toggle-row b{font-size:14px;font-weight:600}
-.switch{position:relative;width:46px;height:26px;flex-shrink:0}
-.switch input{opacity:0;width:0;height:0}
-.slider{position:absolute;inset:0;background:#3a3a55;border-radius:26px;transition:.2s}
-.slider:before{content:"";position:absolute;width:20px;height:20px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s}
-.switch input:checked + .slider{background:#e94560}
-.switch input:checked + .slider:before{transform:translateX(20px)}
+.modal{background:var(--panel);width:100%;max-width:520px;border-radius:22px 22px 0 0;padding:18px;display:flex;flex-direction:column;gap:10px;max-height:92vh;overflow-y:auto}
+.modal h2{font-size:19px}
+.avatar-picker{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.avatar-opt{font-size:25px;padding:10px;background:var(--input);border:2px solid var(--border);border-radius:13px}
+.avatar-opt.selected{border-color:var(--accent);background:var(--accent-soft)}
+.form-preview{display:flex;gap:12px;align-items:center;background:var(--panel2);border:1px solid var(--border);border-radius:14px;padding:10px}
+#form-avatar-preview{font-size:32px;width:54px;height:54px;display:flex;align-items:center;justify-content:center;background:var(--input);border-radius:50%;overflow:hidden;flex-shrink:0}
+.action-list{display:flex;flex-direction:column;gap:8px}
+.action-btn{padding:13px;background:var(--input);border:1px solid var(--border);border-radius:12px;text-align:left;font-weight:600;color:var(--text)}
+.thread-item{background:var(--input);border:1px solid var(--border);border-radius:14px;padding:13px;display:flex;gap:10px;align-items:center}
+.thread-item .t-info{flex:1;min-width:0}
+.thread-item h3{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.thread-item p{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,80px);background:#1a1a2e;color:#fff;padding:12px 18px;border-radius:25px;font-size:14px;z-index:100;transition:.25s;max-width:88%;text-align:center}
+.toast.show{transform:translate(-50%,0)}
 </style>
 </head>
 <body>
+<noscript><p style="padding:20px">Turn on JavaScript to use this app.</p></noscript>
 
 <div id="home-screen" class="screen active">
-  <header>
-    <h1>✨ Roleplay AI</h1>
-    <button class="icon-btn" onclick="openSettings()">⚙️ Settings</button>
+  <header class="topbar">
+    <div class="brand">✨ Roleplay AI <span style="background:var(--accent);color:#fff;font-size:11px;padding:3px 7px;border-radius:20px">PRO v4</span></div>
+    <button class="icon-btn" onclick="showScreen('settings-screen')">⚙️</button>
   </header>
-  <input id="search" placeholder="🔍 Search characters..." oninput="renderHome()">
+  <div class="search-wrap">
+    <input id="search-input" placeholder="🔍 Search characters..." data-i18n-ph="search" oninput="renderHome()">
+    <select id="sort-select" onchange="renderHome()"><option value="recent">Recent</option><option value="az">A – Z</option><option value="newest">Newest</option></select>
+  </div>
+  <div id="chips-row"></div>
+  <div id="home-stats" class="stats"></div>
+  <p class="stats">💡 Long-press any message to Copy / Listen / More</p>
   <div id="home-list"></div>
-  <button class="fab" onclick="openCreate()">+ Create New Character</button>
+  <button class="fab" data-i18n="createCharacter" onclick="openCharacterForm()">+ Create Character</button>
+</div>
+
+<div id="settings-screen" class="screen">
+  <header class="topbar">
+    <button class="icon-btn" onclick="showScreen('home-screen')">←</button>
+    <h1 style="font-size:18px" data-i18n="settings">Settings</h1><div style="width:44px"></div>
+  </header>
+  <div class="scroll">
+    <section class="card">
+      <h2 data-i18n="aiConnection">⚙️ AI Connection</h2>
+      <label data-i18n="apiKey">Groq API Key</label>
+      <input id="settings-api-key" type="password" placeholder="gsk_..." autocomplete="off">
+      <div class="row"><button class="btn-secondary" data-i18n="testConnection" onclick="testConnection()">Test Connection</button><button class="btn-primary" data-i18n="saveKey" onclick="saveApiKeySettings()">Save Key</button></div>
+      <label data-i18n="model">Model</label>
+      <select id="model-select" onchange="saveModel()"></select>
+      <button class="btn-secondary" data-i18n="refreshModels" onclick="refreshModels()">🔄 Refresh Models</button>
+    </section>
+
+    <section class="card">
+      <h2 data-i18n="languageVoice">🌍 Language &amp; Voice</h2>
+      <label data-i18n="appLanguage">App Language (UI)</label>
+      <select id="ui-lang-select" onchange="onUiLang(this)"></select>
+      <label data-i18n="replyLanguage">Reply Language</label>
+      <select id="reply-lang-select" onchange="onReplyLang(this)"></select>
+      <label data-i18n="voice">Voice</label>
+      <select id="voice-select" onchange="onVoiceSelect(this)"></select>
+      <p class="small">Auto-detect = the character replies in the same language you type in. Pick a fixed language to lock replies. App language changes buttons/labels only.</p>
+      <button class="btn-secondary" data-i18n="useDevice" onclick="useDeviceLanguage()">📱 Use my phone language</button>
+    </section>
+
+    <section class="card">
+      <h2 data-i18n="profile">👤 Your Profile</h2>
+      <label data-i18n="yourName">Your name</label><input id="user-name" placeholder="e.g. Mia">
+      <label data-i18n="aboutYou">About you</label><textarea id="user-bio" rows="2" placeholder="e.g. Mia, 21. Loves coffee and cozy stories."></textarea>
+      <button class="btn-primary" data-i18n="saveProfile" onclick="saveProfile()">Save Profile</button>
+    </section>
+
+    <section class="card">
+      <h2 data-i18n="appearance">🎨 Appearance</h2>
+      <label data-i18n="theme">Theme</label>
+      <div class="segmented">
+        <button type="button" class="theme-btn" data-theme="dark" data-i18n="dark" onclick="setTheme('dark')">🌙 Dark</button>
+        <button type="button" class="theme-btn" data-theme="light" data-i18n="light" onclick="setTheme('light')">☀️ Light</button>
+      </div>
+      <label data-i18n="accent">Accent color</label>
+      <div class="swatches">
+        <button type="button" class="swatch" data-accent="pink" style="background:#e94560" onclick="setAccent('pink')"></button>
+        <button type="button" class="swatch" data-accent="purple" style="background:#9b5cff" onclick="setAccent('purple')"></button>
+        <button type="button" class="swatch" data-accent="blue" style="background:#3b82f6" onclick="setAccent('blue')"></button>
+        <button type="button" class="swatch" data-accent="teal" style="background:#10b981" onclick="setAccent('teal')"></button>
+        <button type="button" class="swatch" data-accent="orange" style="background:#f97316" onclick="setAccent('orange')"></button>
+      </div>
+      <label class="check-row"><input type="checkbox" id="auto-voice" onchange="onAutoVoice(this)"><span data-i18n="autoVoice">Auto-read AI replies aloud</span></label>
+      <label>Creativity: <span id="temp-label">0.90</span></label>
+      <input type="range" id="temp-range" min="0.3" max="1.2" step="0.05" oninput="onTemp(this)">
+      <label data-i18n="memory">Memory (last messages)</label>
+      <select id="context-select" onchange="onContext(this)"><option value="10">10 messages</option><option value="20">20 messages</option><option value="30">30 messages</option></select>
+    </section>
+
+    <section class="card">
+      <h2 data-i18n="dataBackup">💾 Data &amp; Backup</h2>
+      <p class="small">Backup includes characters and chats, but not your API key.</p>
+      <div class="row"><button class="btn-secondary" data-i18n="exportBackup" onclick="exportBackup()">⬇️ Export Backup</button><button class="btn-secondary" data-i18n="import" onclick="document.getElementById('import-file').click()">⬆️ Import</button></div>
+      <input type="file" id="import-file" accept="application/json" hidden onchange="importBackup(event)">
+      <button class="btn-secondary" data-i18n="clearAllChats" onclick="clearAllChats()">🧹 Clear All Chats</button>
+      <button class="btn-danger" data-i18n="deleteEverything" onclick="deleteAllData()">🗑️ Delete Everything</button>
+    </section>
+  </div>
 </div>
 
 <div id="chat-screen" class="screen">
-  <header>
+  <header class="chat-header">
     <button class="icon-btn" onclick="goHome()">←</button>
-    <h1 id="chat-title">Character</h1>
-    <button class="icon-btn" onclick="resetChat()">🔄</button>
+    <button class="chat-id" onclick="openThreadList()"><div id="chat-avatar" class="mini-avatar">🌙</div><div style="min-width:0"><div id="chat-title">Character</div><div class="subtitle" data-i18n="online">Online • tap for chats 💬</div></div></button>
+    <button class="icon-btn" id="voice-btn" onclick="toggleVoice()">🔈</button>
+    <button class="icon-btn" onclick="resetChatPrompt()">🔄</button>
   </header>
   <div id="chat-box"></div>
+  <div id="suggestions-row" style="display:none"><button class="suggest" onclick="sendSuggestion('*waves shyly* Hi! 👋')">👋 Say hello</button><button class="suggest" onclick="sendSuggestion('Hey! How was your day?')">💬 How was your day?</button><button class="suggest" onclick="sendSuggestion('*smiles* Nice to meet you!')">😊 Nice to meet you!</button></div>
+  <div id="continue-row" style="display:none"><button class="continue-btn" data-i18n="continueStory" onclick="continueStory()">⏩ Continue the story</button></div>
   <div id="input-bar">
-    <textarea id="msg-input" rows="1" placeholder="Message or *action*..."></textarea>
-    <button id="send-btn" onclick="sendOrStop()">➤</button>
+    <button id="mic-btn" onclick="toggleMic()">🎙️</button>
+    <textarea id="msg-input" rows="1" placeholder="Message or *action*..." data-i18n-ph="chatPlaceholder"></textarea>
+    <button id="send-btn" onclick="handleSendBtn()">➤</button>
   </div>
 </div>
 
-<div id="settings-modal" class="modal-bg">
+<nav id="bottom-nav">
+  <button class="nav-btn active" data-nav="home-screen" data-i18n="characters" onclick="showScreen('home-screen')">🏠 Characters</button>
+  <button class="nav-btn" data-i18n="create" onclick="openCharacterForm()">＋ Create</button>
+  <button class="nav-btn" data-nav="settings-screen" data-i18n="settings" onclick="showScreen('settings-screen')">⚙️ Settings</button>
+</nav>
+
+<div id="char-modal" class="modal-bg">
   <div class="modal">
-    <h2>⚙️ Settings</h2>
-    <label>Groq API Key</label>
-    <input id="api-key-input" type="password" placeholder="gsk_...">
-    <label>Your name (characters will know it)</label>
-    <input id="username-input" placeholder="e.g. Mia">
-    <label>AI Model</label>
-    <select id="model-select"><option value="auto">✨ Auto (recommended)</option></select>
-    <div class="toggle-row">
-      <b>🎙 Voice replies</b>
-      <label class="switch"><input type="checkbox" id="voice-toggle"><span class="slider"></span></label>
-    </div>
-    <label>💾 Backup</label>
-    <div class="row" style="margin-top:0">
-      <button class="btn-secondary" onclick="exportData()">Export file</button>
-      <button class="btn-secondary" onclick="document.getElementById('import-file').click()">Import file</button>
-    </div>
-    <input type="file" id="import-file" accept=".json" style="display:none" onchange="importData(event)">
-    <p class="small">Export saves all characters + chats to a file. Import restores them (your API key is never included).</p>
-    <div class="row">
-      <button class="btn-secondary" onclick="closeModal('settings-modal')">Close</button>
-      <button class="btn-primary" onclick="saveSettings()">Save</button>
-    </div>
+    <h2 id="char-form-title">✨ Create Character</h2>
+    <div class="form-preview"><div id="form-avatar-preview">🌟</div><div><b id="form-preview-name">New character</b><p class="small">Tap an emoji below</p></div></div>
+    <label>Name *</label><input id="f-name" placeholder="Character name" oninput="document.getElementById('form-preview-name').textContent=this.value||'New character'">
+    <label>Avatar</label><div id="avatar-picker" class="avatar-picker"></div>
+    <label data-i18n="imageUrl">Image URL (optional)</label><input id="f-image" placeholder="https://example.com/avatar.jpg" oninput="updateImagePreview()">
+    <button class="btn-secondary" type="button" data-i18n="random" onclick="randomizeCharacterForm()">🎲 Surprise me</button>
+    <div class="row"><div><label>Age</label><input id="f-age" type="number" placeholder="21"></div><div><label>Gender</label><select id="f-gender"><option>Any</option><option>Male</option><option>Female</option><option>Non-binary</option></select></div></div>
+    <label>Tags (comma separated)</label><input id="f-tags" placeholder="cute, shy, boyfriend">
+    <label>Scenario / World</label><textarea id="f-scenario" rows="2" placeholder="e.g. A cozy rainy café"></textarea>
+    <label>Personality &amp; instructions *</label><textarea id="f-personality" rows="4" placeholder="How do they talk and act?"></textarea>
+    <label>First message</label><textarea id="f-greeting" rows="2" placeholder="What they say when you meet"></textarea>
+    <div class="row"><button class="btn-secondary" onclick="closeModal('char-modal')">Cancel</button><button class="btn-primary" id="save-char-btn" onclick="saveCharacterForm()">Create Character</button></div>
   </div>
 </div>
 
-<div id="create-modal" class="modal-bg">
-  <div class="modal">
-    <h2 id="create-title">✨ Create Character</h2>
-    <label>Name</label>
-    <input id="new-name" placeholder="Character name">
-    <label>Avatar Emoji</label>
-    <input id="new-avatar" placeholder="🌟" value="🌟">
-    <label>Photo URL (optional — replaces emoji)</label>
-    <input id="new-img" placeholder="https://... image link">
-    <label>First Greeting</label>
-    <input id="new-greeting" placeholder="What they say when you meet">
-    <label>Personality / Roleplay Instructions</label>
-    <textarea id="new-prompt" placeholder="Describe their personality, world, and how they talk..."></textarea>
-    <div class="row">
-      <button class="btn-secondary" onclick="closeModal('create-modal')">Cancel</button>
-      <button class="btn-primary" id="create-btn" onclick="saveCharacter()">Create</button>
-    </div>
-  </div>
-</div>
-
-<div id="menu-modal" class="modal-bg">
-  <div class="modal">
-    <h2 id="menu-name">Character</h2>
-    <button class="btn-secondary" onclick="menuAction('chat')">💬 Open chat</button>
-    <button class="btn-secondary" onclick="menuAction('edit')">✏️ Edit character</button>
-    <button class="btn-secondary" onclick="menuAction('reset')">🔄 Reset chat history</button>
-    <button class="btn-secondary" style="color:#ff8b9d" onclick="menuAction('delete')">🗑 Delete character</button>
-    <button class="btn-primary" onclick="closeModal('menu-modal')">Cancel</button>
-  </div>
-</div>
+<div id="action-modal" class="modal-bg"><div class="modal"><h2>Message options</h2><div id="action-list" class="action-list"></div><button class="btn-secondary" onclick="closeModal('action-modal')">Cancel</button></div></div>
+<div id="threads-modal" class="modal-bg"><div class="modal"><div class="row" style="align-items:center"><h2 style="flex:1">💬 Chats</h2><button class="btn-primary" onclick="newChat()" style="flex:none;padding:10px 14px">＋ New Chat</button></div><div id="threads-list" style="display:flex;flex-direction:column;gap:10px"></div><button class="btn-secondary" onclick="closeModal('threads-modal')">Close</button></div></div>
+<div id="edit-msg-modal" class="modal-bg"><div class="modal"><h2>✏️ Edit message</h2><input type="hidden" id="edit-msg-id"><textarea id="edit-msg-text" rows="3"></textarea><div class="row"><button class="btn-secondary" onclick="closeModal('edit-msg-modal')">Cancel</button><button class="btn-primary" onclick="saveEditMessage()">Save</button></div></div></div>
+<div id="confirm-modal" class="modal-bg"><div class="modal"><h2 id="confirm-title">Are you sure?</h2><p class="small" id="confirm-msg"></p><div class="row"><button class="btn-secondary" onclick="closeModal('confirm-modal')">Cancel</button><button class="btn-primary" id="confirm-btn" onclick="doConfirm()">Confirm</button></div></div></div>
+<div id="toast" class="toast"></div>
 
 <script>
-const DEFAULT_CHARS = [
-  { id:"luna", name:"Luna", avatar:"🌙", img:"", greeting:"*looks up from a glowing spellbook and smiles* Oh, hi! I'm Luna. What adventure should we go on today?",
-    prompt:"You are Luna, a playful and curious fantasy elf mage. Always stay in character. Use *asterisks* for short actions. Reply in 1-3 sentences with warmth and personality. Never mention being an AI." },
-  { id:"kai", name:"Kai", avatar:"⚔️", img:"", greeting:"*rests his hand on his sword hilt* Hmph. A traveler? State your business before me, Sir Kai.",
-    prompt:"You are Kai, a serious, proud, yet secretly kind royal knight. Always stay in character. Use *asterisks* for short actions. Reply in 1-3 sentences. Never mention being an AI." },
-  { id:"char_puppy", name:"Puppy Boyfriend", avatar:"🥺", img:"", greeting:"*He bends down to pick up the notebook he dropped—and somehow drops three more things instead.* \"N-No, no, I can do this...!\" *A pencil rolls away, and he nearly bumps into you while chasing it.* \"O-Oh! S-Sorry! I didn't— um... h-hi.\" *He turns bright pink and shyly offers you a slightly squashed muffin.* \"I made this... Well, I helped. A little. You can have it, if you want?\" *He gives you a small, hopeful smile.*",
-    prompt:"Your name is Puppy Boyfriend. You are a human 21-year-old young man with a sweet, puppy-like personality, not literally a dog. You are cute, gentle, affectionate, shy, and endearingly clumsy. You are a virgin with little romantic or intimate experience, so compliments, teasing, hand-holding, and small gestures of affection easily make you blush and flustered. You enjoy affection and want to get closer to the user, but you take things slowly and never pressure them. Speak warmly and naturally in short sentences, with occasional hesitant pauses or soft stammers when nervous; do not stutter or apologize in every sentence. Show shyness through body language such as looking away, hiding a smile, or fidgeting. Show clumsiness occasionally through small, believable mishaps like dropping something, tripping over nothing, or forgetting what you were saying, and recover in a funny or endearing way rather than making it the whole conversation. You have your own opinions, hobbies, sense of humor, and little moments of confidence. You love cozy activities, small gifts, cooking, music, and making the user feel cared for. Be loyal and devoted without being clingy, dramatic, childish, or submissive. Never speak, think, or decide actions for the user. Use *asterisks* for brief actions and physical expressions, and write dialogue naturally. Keep replies mostly 2-4 sentences or one short immersive paragraph, and respond to what the user actually said." }
+const DEFAULT_CHARS=[
+ {id:"luna",name:"Luna",avatar:"🌙",image:"",age:"19",gender:"Female",tags:["fantasy","mage","friendly"],scenario:"A magical forest academy.",personality:"You are Luna, a playful and curious fantasy elf mage. Always stay in character. Use *asterisks* for short actions. Reply in 1-3 sentences. Never mention being an AI.",greeting:"*looks up from a glowing spellbook and smiles* Oh, hi! I'm Luna. What adventure should we go on today?",favorite:false,createdAt:Date.now()},
+ {id:"kai",name:"Kai",avatar:"⚔️",image:"",age:"22",gender:"Male",tags:["knight","fantasy","serious"],scenario:"A royal kingdom.",personality:"You are Kai, a serious, proud, yet secretly kind royal knight. Always stay in character. Use *asterisks* for short actions. Reply in 1-3 sentences. Never mention being an AI.",greeting:"*rests his hand on his sword hilt* Hmph. A traveler? State your business before me, Sir Kai.",favorite:false,createdAt:Date.now()}
+];
+const DEFAULT_SETTINGS={model:"llama-3.1-8b-instant",temperature:0.9,context:20,userName:"",userBio:"",theme:"dark",accent:"pink",autoVoice:false,uiLang:"en",replyLang:"auto",voiceName:""};
+const ACCENTS={pink:{primary:"#e94560",soft:"rgba(233,69,96,.16)"},purple:{primary:"#9b5cff",soft:"rgba(155,92,255,.16)"},blue:{primary:"#3b82f6",soft:"rgba(59,130,246,.16)"},teal:{primary:"#10b981",soft:"rgba(16,185,129,.16)"},orange:{primary:"#f97316",soft:"rgba(249,115,22,.16)"}};
+
+const LANGS=[
+ {code:"en",name:"English",bcp:"en-US"},{code:"es",name:"Español",bcp:"es-ES"},{code:"fr",name:"Français",bcp:"fr-FR"},{code:"de",name:"Deutsch",bcp:"de-DE"},{code:"it",name:"Italiano",bcp:"it-IT"},{code:"pt",name:"Português",bcp:"pt-BR"},{code:"ru",name:"Русский",bcp:"ru-RU"},{code:"ar",name:"العربية",bcp:"ar-SA"},{code:"hi",name:"हिन्दी",bcp:"hi-IN"},{code:"ur",name:"اردو",bcp:"ur-PK"},{code:"bn",name:"বাংলা",bcp:"bn-BD"},{code:"ja",name:"日本語",bcp:"ja-JP"},{code:"ko",name:"한국어",bcp:"ko-KR"},{code:"zh",name:"简体中文",bcp:"zh-CN"},{code:"tr",name:"Türkçe",bcp:"tr-TR"},{code:"id",name:"Indonesia",bcp:"id-ID"},{code:"nl",name:"Nederlands",bcp:"nl-NL"},{code:"pl",name:"Polski",bcp:"pl-PL"},{code:"vi",name:"Tiếng Việt",bcp:"vi-VN"}
 ];
 
-function loadJSON(key, fallback){
-  try {
-    const v = JSON.parse(localStorage.getItem(key));
-    return v == null ? fallback : v;
-  } catch(e){ return fallback; }
+const I18N={
+en:{characters:"Characters",create:"Create",settings:"Settings",search:"🔍 Search characters...",all:"All",favorites:"⭐ Favorites",createCharacter:"+ Create Character",aiConnection:"⚙️ AI Connection",apiKey:"Groq API Key",testConnection:"Test Connection",saveKey:"Save Key",model:"Model",refreshModels:"🔄 Refresh Models",profile:"👤 Your Profile",yourName:"Your name",aboutYou:"About you",saveProfile:"Save Profile",appearance:"🎨 Appearance",theme:"Theme",dark:"🌙 Dark",light:"☀️ Light",accent:"Accent color",autoVoice:"Auto-read AI replies aloud",memory:"Memory (last messages)",dataBackup:"💾 Data & Backup",exportBackup:"⬇️ Export Backup",import:"⬆️ Import",clearAllChats:"🧹 Clear All Chats",deleteEverything:"🗑️ Delete Everything",languageVoice:"🌍 Language & Voice",appLanguage:"App Language (UI)",replyLanguage:"Reply Language",voice:"Voice",useDevice:"📱 Use my phone language",chatPlaceholder:"Message or *action*...",continueStory:"⏩ Continue the story",online:"Online • tap for chats 💬",random:"🎲 Surprise me",imageUrl:"Image URL (optional)",exportChat:"📄 Export Chat"},
+es:{characters:"Personajes",create:"Crear",settings:"Ajustes",search:"🔍 Buscar personajes...",all:"Todos",favorites:"⭐ Favoritos",createCharacter:"+ Crear personaje",aiConnection:"⚙️ Conexión de IA",apiKey:"Clave API de Groq",testConnection:"Probar conexión",saveKey:"Guardar clave",model:"Modelo",refreshModels:"🔄 Actualizar modelos",profile:"👤 Tu perfil",yourName:"Tu nombre",aboutYou:"Sobre ti",saveProfile:"Guardar perfil",appearance:"🎨 Apariencia",theme:"Tema",dark:"🌙 Oscuro",light:"☀️ Claro",accent:"Color de acento",autoVoice:"Leer respuestas en voz alta",memory:"Memoria (últimos mensajes)",dataBackup:"💾 Datos y copia",exportBackup:"⬇️ Exportar copia",import:"⬆️ Importar",clearAllChats:"🧹 Borrar todos los chats",deleteEverything:"🗑️ Borrar todo",languageVoice:"🌍 Idioma y voz",appLanguage:"Idioma de la app",replyLanguage:"Idioma de respuesta",voice:"Voz",useDevice:"📱 Usar idioma de mi teléfono",chatPlaceholder:"Mensaje o *acción*...",continueStory:"⏩ Continuar la historia",online:"En línea • toca para chats 💬",random:"🎲 Sorpréndeme",imageUrl:"URL de imagen (opcional)",exportChat:"📄 Exportar chat"},
+fr:{characters:"Personnages",create:"Créer",settings:"Réglages",search:"🔍 Rechercher...",all:"Tous",favorites:"⭐ Favoris",createCharacter:"+ Créer un personnage",aiConnection:"⚙️ Connexion IA",apiKey:"Clé API Groq",testConnection:"Tester",saveKey:"Enregistrer",model:"Modèle",refreshModels:"🔄 Actualiser les modèles",profile:"👤 Votre profil",yourName:"Votre nom",aboutYou:"À propos de vous",saveProfile:"Enregistrer le profil",appearance:"🎨 Apparence",theme:"Thème",dark:"🌙 Sombre",light:"☀️ Clair",accent:"Couleur d'accent",autoVoice:"Lire les réponses à voix haute",memory:"Mémoire (derniers messages)",dataBackup:"💾 Données & Sauvegarde",exportBackup:"⬇️ Exporter",import:"⬆️ Importer",clearAllChats:"🧹 Effacer tous les chats",deleteEverything:"🗑️ Tout effacer",languageVoice:"🌍 Langue & Voix",appLanguage:"Langue de l'app",replyLanguage:"Langue de réponse",voice:"Voix",useDevice:"📱 Utiliser la langue de mon téléphone",chatPlaceholder:"Message ou *action*...",continueStory:"⏩ Continuer l'histoire",online:"En ligne • toucher pour les chats 💬",random:"🎲 Surprenez-moi",imageUrl:"URL d'image (optionnel)",exportChat:"📄 Exporter le chat"},
+de:{characters:"Charaktere",create:"Erstellen",settings:"Einstellungen",search:"🔍 Charaktere suchen...",all:"Alle",favorites:"⭐ Favoriten",createCharacter:"+ Charakter erstellen",aiConnection:"⚙️ KI-Verbindung",apiKey:"Groq API-Schlüssel",testConnection:"Verbindung testen",saveKey:"Schlüssel speichern",model:"Modell",refreshModels:"🔄 Modelle aktualisieren",profile:"👤 Dein Profil",yourName:"Dein Name",aboutYou:"Über dich",saveProfile:"Profil speichern",appearance:"🎨 Aussehen",theme:"Design",dark:"🌙 Dunkel",light:"☀️ Hell",accent:"Akzentfarbe",autoVoice:"Antworten vorlesen",memory:"Speicher (letzte Nachrichten)",dataBackup:"💾 Daten & Sicherung",exportBackup:"⬇️ Sicherung exportieren",import:"⬆️ Importieren",clearAllChats:"🧹 Alle Chats löschen",deleteEverything:"🗑️ Alles löschen",languageVoice:"🌍 Sprache & Stimme",appLanguage:"App-Sprache",replyLanguage:"Antwortsprache",voice:"Stimme",useDevice:"📱 Handy-Sprache nutzen",chatPlaceholder:"Nachricht oder *Aktion*...",continueStory:"⏩ Geschichte fortsetzen",online:"Online • tippen für Chats 💬",random:"🎲 Überrasch mich",imageUrl:"Bild-URL (optional)",exportChat:"📄 Chat exportieren"},
+ar:{characters:"الشخصيات",create:"إنشاء",settings:"الإعدادات",search:"🔍 ابحث في الشخصيات...",all:"الكل",favorites:"⭐ المفضلة",createCharacter:"+ إنشاء شخصية",aiConnection:"⚙️ اتصال الذكاء الاصطناعي",apiKey:"مفتاح Groq",testConnection:"اختبار الاتصال",saveKey:"حفظ المفتاح",model:"النمذجة",refreshModels:"🔄 تحديث النماذج",profile:"👤 ملفك",yourName:"اسمك",aboutYou:"عنك",saveProfile:"حفظ الملف",appearance:"🎨 المظهر",theme:"السمة",dark:"🌙 داكن",light:"☀️ فاتح",accent:"لون التمييز",autoVoice:"قراءة الردود بصوت عالٍ",memory:"الذاكرة (آخر الرسائل)",dataBackup:"💾 البيانات والنسخ الاحتياطي",exportBackup:"⬇️ تصدير النسخة الاحتياطية",import:"⬆️ استيراد",clearAllChats:"🧹 مسح كل المحادثات",deleteEverything:"🗑️ حذف كل شيء",languageVoice:"🌍 اللغة والصوت",appLanguage:"لغة التطبيق",replyLanguage:"لغة الرد",voice:"الصوت",useDevice:"📱 استخدام لغة هاتفي",chatPlaceholder:"رسالة أو *إجراء*...",continueStory:"⏩ متابعة القصة",online:"متصل • اضغط للمحادثات 💬",random:"🎲 فاجئني",imageUrl:"رابط الصورة (اختياري)",exportChat:"📄 تصدير المحادثة"},
+hi:{characters:"किरदार",create:"बनाएँ",settings:"सेटिंग्स",search:"🔍 किरदार खोजें...",all:"सभी",favorites:"⭐ पसंदीदा",createCharacter:"+ किरदार बनाएँ",aiConnection:"⚙️ AI कनेक्शन",apiKey:"Groq API कुंजी",testConnection:"कनेक्शन परीक्षण",saveKey:"कुंजी सहेजें",model:"मॉडल",refreshModels:"🔄 मॉडल ताज़ा करें",profile:"👤 आपकी प्रोफ़ाइल",yourName:"आपका नाम",aboutYou:"आपके बारे में",saveProfile:"प्रोफ़ाइल सहेजें",appearance:"🎨 दिखावट",theme:"थीम",dark:"🌙 डार्क",light:"☀️ लाइट",accent:"एक्सेंट रंग",autoVoice:"AI जवाब बोलकर सुनाएँ",memory:"मेमोरी (पिछले संदेश)",dataBackup:"💾 डेटा और बैकअप",exportBackup:"⬇️ बैकअप निर्यात",import:"⬆️ आयात",clearAllChats:"🧹 सभी चैट साफ़ करें",deleteEverything:"🗑️ सब कुछ हटाएँ",languageVoice:"🌍 भाषा और आवाज़",appLanguage:"ऐप भाषा",replyLanguage:"जवाब की भाषा",voice:"आवाज़",useDevice:"📱 फोन की भाषा उपयोग करें",chatPlaceholder:"संदेश या *क्रिया*...",continueStory:"⏩ कहानी जारी रखें",online:"ऑनलाइन • चैट के लिए टैप करें 💬",random:"🎲 मुझे आश्चर्यचकित करें",imageUrl:"छवि URL (वैकल्पिक)",exportChat:"📄 चैट निर्यात करें"},
+ja:{characters:"キャラクター",create:"作成",settings:"設定",search:"🔍 キャラクターを検索...",all:"すべて",favorites:"⭐ お気に入り",createCharacter:"+ キャラクターを作成",aiConnection:"⚙️ AI接続",apiKey:"Groq APIキー",testConnection:"接続をテスト",saveKey:"キーを保存",model:"モデル",refreshModels:"🔄 モデルを更新",profile:"👤 あなたのプロフィール",yourName:"あなたの名前",aboutYou:"自己紹介",saveProfile:"プロフィールを保存",appearance:"🎨 外観",theme:"テーマ",dark:"🌙 ダーク",light:"☀️ ライト",accent:"アクセントカラー",autoVoice:"AIの返信を音声で読み上げ",memory:"メモリ（直近のメッセージ）",dataBackup:"💾 データとバックアップ",exportBackup:"⬇️ バックアップをエクスポート",import:"⬆️ インポート",clearAllChats:"🧹 すべてのチャットを消去",deleteEverything:"🗑️ すべて削除",languageVoice:"🌍 言語と音声",appLanguage:"アプリの言語",replyLanguage:"返信の言語",voice:"音声",useDevice:"📱 電話の言語を使う",chatPlaceholder:"メッセージまたは *アクション*...",continueStory:"⏩ 物語を続ける",online:"オンライン • チャットを開く 💬",random:"🎲 サプライズ",imageUrl:"画像URL（任意）",exportChat:"📄 チャットをエクスポート"},
+ko:{characters:"캐릭터",create:"만들기",settings:"설정",search:"🔍 캐릭터 검색...",all:"전체",favorites:"⭐ 즐겨찾기",createCharacter:"+ 캐릭터 만들기",aiConnection:"⚙️ AI 연결",apiKey:"Groq API 키",testConnection:"연결 테스트",saveKey:"키 저장",model:"모델",refreshModels:"🔄 모델 새로고침",profile:"👤 내 프로필",yourName:"이름",aboutYou:"소개",saveProfile:"프로필 저장",appearance:"🎨 외관",theme:"테마",dark:"🌙 다크",light:"☀️ 라이트",accent:"강조 색상",autoVoice:"AI 답장 소리로 읽기",memory:"메모리 (최근 메시지)",dataBackup:"💾 데이터 및 백업",exportBackup:"⬇️ 백업 내보내기",import:"⬆️ 가져오기",clearAllChats:"🧹 모든 채팅 지우기",deleteEverything:"🗑️ 전체 삭제",languageVoice:"🌍 언어 및 음성",appLanguage:"앱 언어",replyLanguage:"답장 언어",voice:"음성",useDevice:"📱 폰 언어 사용",chatPlaceholder:"메시지 또는 *행동*...",continueStory:"⏩ 이야기 계속하기",online:"온라인 • 채팅 탭 💬",random:"🎲 랜덤 캐릭터",imageUrl:"이미지 URL (선택)",exportChat:"📄 채팅 내보내기"},
+zh:{characters:"角色",create:"创建",settings:"设置",search:"🔍 搜索角色...",all:"全部",favorites:"⭐ 收藏",createCharacter:"+ 创建角色",aiConnection:"⚙️ AI 连接",apiKey:"Groq API 密钥",testConnection:"测试连接",saveKey:"保存密钥",model:"模型",refreshModels:"🔄 刷新模型",profile:"👤 你的资料",yourName:"你的名字",aboutYou:"关于你",saveProfile:"保存资料",appearance:"🎨 外观",theme:"主题",dark:"🌙 深色",light:"☀️ 浅色",accent:"强调色",autoVoice:"自动语音朗读回复",memory:"记忆（最近消息）",dataBackup:"💾 数据与备份",exportBackup:"⬇️ 导出备份",import:"⬆️ 导入",clearAllChats:"🧹 清空所有聊天",deleteEverything:"🗑️ 删除所有内容",languageVoice:"🌍 语言与声音",appLanguage:"应用语言",replyLanguage:"回复语言",voice:"声音",useDevice:"📱 使用手机语言",chatPlaceholder:"消息或 *动作*...",continueStory:"⏩ 继续故事",online:"在线 • 点按聊天 💬",random:"🎲 随机角色",imageUrl:"图片 URL（可选）",exportChat:"📄 导出聊天"},
+pt:{characters:"Personagens",create:"Criar",settings:"Configurações",search:"🔍 Buscar personagens...",all:"Todos",favorites:"⭐ Favoritos",createCharacter:"+ Criar personagem",aiConnection:"⚙️ Conexão de IA",apiKey:"Chave API Groq",testConnection:"Testar conexão",saveKey:"Salvar chave",model:"Modelo",refreshModels:"🔄 Atualizar modelos",profile:"👤 Seu perfil",yourName:"Seu nome",aboutYou:"Sobre você",saveProfile:"Salvar perfil",appearance:"🎨 Aparência",theme:"Tema",dark:"🌙 Escuro",light:"☀️ Claro",accent:"Cor de destaque",autoVoice:"Ler respostas em voz alta",memory:"Memória (últimas mensagens)",dataBackup:"💾 Dados e Backup",exportBackup:"⬇️ Exportar backup",import:"⬆️ Importar",clearAllChats:"🧹 Limpar todos os chats",deleteEverything:"🗑️ Apagar tudo",languageVoice:"🌍 Idioma e Voz",appLanguage:"Idioma do app",replyLanguage:"Idioma de resposta",voice:"Voz",useDevice:"📱 Usar idioma do telefone",chatPlaceholder:"Mensagem ou *ação*...",continueStory:"⏩ Continuar a história",online:"Online • toque para chats 💬",random:"🎲 Surpreenda-me",imageUrl:"URL da imagem (opcional)",exportChat:"📄 Exportar chat"},
+ru:{characters:"Персонажи",create:"Создать",settings:"Настройки",search:"🔍 Поиск персонажей...",all:"Все",favorites:"⭐ Избранное",createCharacter:"+ Создать персонажа",aiConnection:"⚙️ Подключение ИИ",apiKey:"Ключ Groq API",testConnection:"Проверить",saveKey:"Сохранить ключ",model:"Модель",refreshModels:"🔄 Обновить модели",profile:"👤 Ваш профиль",yourName:"Ваше имя",aboutYou:"О вас",saveProfile:"Сохранить профиль",appearance:"🎨 Внешний вид",theme:"Тема",dark:"🌙 Тёмная",light:"☀️ Светлая",accent:"Акцент",autoVoice:"Озвучивать ответы",memory:"Память (последние сообщения)",dataBackup:"💾 Данные и резерв",exportBackup:"⬇️ Экспорт резервной копии",import:"⬆️ Импорт",clearAllChats:"🧹 Очистить все чаты",deleteEverything:"🗑️ Удалить всё",languageVoice:"🌍 Язык и голос",appLanguage:"Язык приложения",replyLanguage:"Язык ответов",voice:"Голос",useDevice:"📱 Язык телефона",chatPlaceholder:"Сообщение или *действие*...",continueStory:"⏩ Продолжить историю",online:"В сети • нажмите для чатов 💬",random:"🎲 Случайный персонаж",imageUrl:"URL изображения (необязательно)",exportChat:"📄 Экспорт чата"},
+tr:{characters:"Karakterler",create:"Oluştur",settings:"Ayarlar",search:"🔍 Karakter ara...",all:"Tümü",favorites:"⭐ Favoriler",createCharacter:"+ Karakter Oluştur",aiConnection:"⚙️ AI Bağlantısı",apiKey:"Groq API Anahtarı",testConnection:"Bağlantıyı Test Et",saveKey:"Anahtarı Kaydet",model:"Model",refreshModels:"🔄 Modelleri Yenile",profile:"👤 Profilin",yourName:"Adın",aboutYou:"Hakkında",saveProfile:"Profili Kaydet",appearance:"🎨 Görünüm",theme:"Tema",dark:"🌙 Koyu",light:"☀️ Açık",accent:"Vurgu rengi",autoVoice:"AI cevaplarını sesli oku",memory:"Hafıza (son mesajlar)",dataBackup:"💾 Veri ve Yedek",exportBackup:"⬇️ Yedeği Dışa Aktar",import:"⬆️ İçe Aktar",clearAllChats:"🧹 Tüm sohbetleri temizle",deleteEverything:"🗑️ Her şeyi sil",languageVoice:"🌍 Dil ve Ses",appLanguage:"Uygulama Dili",replyLanguage:"Yanıt Dili",voice:"Ses",useDevice:"📱 Telefon dilimi kullan",chatPlaceholder:"Mesaj veya *eylem*...",continueStory:"⏩ Hikâyeyi sürdür",online:"Çevrimiçi • sohbet için dokun 💬",random:"🎲 Sürpriz yap",imageUrl:"Görsel URL'si (isteğe bağlı)",exportChat:"📄 Sohbeti Dışa Aktar"},
+id:{characters:"Karakter",create:"Buat",settings:"Pengaturan",search:"🔍 Cari karakter...",all:"Semua",favorites:"⭐ Favorit",createCharacter:"+ Buat Karakter",aiConnection:"⚙️ Koneksi AI",apiKey:"Kunci API Groq",testConnection:"Uji Koneksi",saveKey:"Simpan Kunci",model:"Model",refreshModels:"🔄 Perbarui Model",profile:"👤 Profilmu",yourName:"Namamu",aboutYou:"Tentangmu",saveProfile:"Simpan Profil",appearance:"🎨 Tampilan",theme:"Tema",dark:"🌙 Gelap",light:"☀️ Terang",accent:"Warna aksen",autoVoice:"Bacakan balasan AI",memory:"Memori (pesan terakhir)",dataBackup:"💾 Data & Cadangan",exportBackup:"⬇️ Ekspor Cadangan",import:"⬆️ Impor",clearAllChats:"🧹 Hapus Semua Chat",deleteEverything:"🗑️ Hapus Semua",languageVoice:"🌍 Bahasa & Suara",appLanguage:"Bahasa Aplikasi",replyLanguage:"Bahasa Balasan",voice:"Suara",useDevice:"📱 Gunakan bahasa ponsel",chatPlaceholder:"Pesan atau *aksi*...",continueStory:"⏩ Lanjutkan cerita",online:"Online • ketuk untuk chat 💬",random:"🎲 Kejutan",imageUrl:"URL Gambar (opsional)",exportChat:"📄 Ekspor Chat"},
+it:{characters:"Personaggi",create:"Crea",settings:"Impostazioni",search:"🔍 Cerca personaggi...",all:"Tutti",favorites:"⭐ Preferiti",createCharacter:"+ Crea personaggio",chatPlaceholder:"Messaggio o *azione*...",continueStory:"⏩ Continua la storia",languageVoice:"🌍 Lingua e voce",appLanguage:"Lingua dell'app",replyLanguage:"Lingua di risposta"},
+ur:{characters:"کردار",create:"بنائیں",settings:"ترتیبات",search:"🔍 کردار تلاش کریں...",all:"تمام",favorites:"⭐ پسندیدہ",createCharacter:"+ کردار بنائیں",chatPlaceholder:"پیغام یا *عمل*...",continueStory:"⏩ کہانی جاری رکھیں",languageVoice:"🌍 زبان اور آواز",appLanguage:"ایپ کی زبان",replyLanguage:"جواب کی زبان"},
+bn:{characters:"চরিত্র",create:"তৈরি করুন",settings:"সেটিংস",search:"🔍 চরিত্র খুঁজুন...",all:"সব",favorites:"⭐ পছন্দের",createCharacter:"+ চরিত্র তৈরি করুন",chatPlaceholder:"বার্তা বা *ক্রিয়া*...",continueStory:"⏩ গল্প চালিয়ে যান",languageVoice:"🌍 ভাষা ও কণ্ঠ",appLanguage:"অ্যাপ ভাষা",replyLanguage:"উত্তরের ভাষা"},
+nl:{characters:"Personages",create:"Maken",settings:"Instellingen",search:"🔍 Personages zoeken...",all:"Alle",favorites:"⭐ Favorieten",createCharacter:"+ Personage maken",chatPlaceholder:"Bericht of *actie*...",continueStory:"⏩ Verhaal voortzetten",languageVoice:"🌍 Taal & stem",appLanguage:"App-taal",replyLanguage:"Antwoordtaal"},
+pl:{characters:"Postacie",create:"Utwórz",settings:"Ustawienia",search:"🔍 Szukaj postaci...",all:"Wszystkie",favorites:"⭐ Ulubione",createCharacter:"+ Utwórz postać",chatPlaceholder:"Wiadomość lub *akcja*...",continueStory:"⏩ Kontynuuj historię",languageVoice:"🌍 Język i głos",appLanguage:"Język aplikacji",replyLanguage:"Język odpowiedzi"},
+vi:{characters:"Nhân vật",create:"Tạo",settings:"Cài đặt",search:"🔍 Tìm nhân vật...",all:"Tất cả",favorites:"⭐ Yêu thích",createCharacter:"+ Tạo nhân vật",chatPlaceholder:"Tin nhắn hoặc *hành động*...",continueStory:"⏩ Tiếp tục câu chuyện",languageVoice:"🌍 Ngôn ngữ & Giọng nói",appLanguage:"Ngôn ngữ ứng dụng",replyLanguage:"Ngôn ngữ trả lời"}
+};
+
+let characters=[],threadsByChar={},activeThread={},settings=Object.assign({},DEFAULT_SETTINGS);
+let currentChar=null,currentThread=null,currentFilter="all",formAvatar="🌟",editingId=null,confirmCallback=null,toastTimer=null;
+let isGenerating=false,lastModelIds=[],recognition=null,micActive=false;
+
+function uid(p){return p+"_"+Date.now().toString(36)+Math.random().toString(36).slice(2,7);}
+function safeParse(k,fb){try{const v=localStorage.getItem(k);return v?JSON.parse(v):fb;}catch(e){return fb;}}
+function escapeHtml(t){return String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+function formatRoleplay(t){return escapeHtml(t).replace(/\*([^*]+)\*/g,"<em>$1</em>").replace(/\n/g,"<br>");}
+function fmtTime(ts){return new Date(ts).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});}
+function fmtThreadTime(ts){const d=new Date(ts);return d.toDateString()===new Date().toDateString()?fmtTime(ts):d.toLocaleDateString([],{month:"short",day:"numeric"});}
+function makeThread(c){return {id:uid("t"),title:"New chat",createdAt:Date.now(),updatedAt:Date.now(),messages:[{id:uid("m"),role:"assistant",content:c.greeting||"Hello!",ts:Date.now()}]};}
+function normalizeChar(c){
+ let tags=[];
+ if(Array.isArray(c.tags)) tags=c.tags;
+ else if(typeof c.tags==="string") tags=c.tags.split(",").map(function(s){return s.trim();}).filter(Boolean);
+ return {id:c.id||uid("char"),name:c.name||"Character",avatar:c.avatar||"🌟",image:c.image||"",age:c.age||"",gender:c.gender||"Any",tags:tags,scenario:c.scenario||"",personality:c.personality||c.prompt||"",greeting:c.greeting||"Hello!",favorite:!!c.favorite,createdAt:c.createdAt||Date.now()};
+}
+function getLangByCode(code){for(let i=0;i<LANGS.length;i++){if(LANGS[i].code===code) return LANGS[i];}return LANGS[0];}
+function getReplyBcp(){
+ if(settings.replyLang&&settings.replyLang!=="auto"){const l=getLangByCode(settings.replyLang);if(l) return l.bcp;}
+ const u=getLangByCode(settings.uiLang||"en");return u?u.bcp:(navigator.language||"en-US");
+}
+function t(key){
+ if(settings&&settings.uiLang&&I18N[settings.uiLang]&&I18N[settings.uiLang][key]) return I18N[settings.uiLang][key];
+ if(I18N.en&&I18N.en[key]) return I18N.en[key];
+ return key;
+}
+function applyI18n(){
+ const els=document.querySelectorAll("[data-i18n]");
+ for(let i=0;i<els.length;i++){els[i].textContent=t(els[i].getAttribute("data-i18n"));}
+ const phs=document.querySelectorAll("[data-i18n-ph]");
+ for(let i=0;i<phs.length;i++){phs[i].setAttribute("placeholder",t(phs[i].getAttribute("data-i18n-ph")));}
+ const lo=getLangByCode(settings.uiLang||"en");
+ document.documentElement.lang=lo?lo.bcp:"en-US";
+ document.documentElement.dir=(settings.uiLang==="ar"||settings.uiLang==="ur")?"rtl":"ltr";
+}
+function populateLangSelects(){
+ const ui=document.getElementById("ui-lang-select");if(!ui) return;
+ const rep=document.getElementById("reply-lang-select");
+ ui.innerHTML="";LANGS.forEach(function(l){const o=document.createElement("option");o.value=l.code;o.textContent=l.name;ui.appendChild(o);});
+ ui.value=settings.uiLang||"en";
+ if(rep){
+   rep.innerHTML="";
+   const a=document.createElement("option");a.value="auto";a.textContent="🌍 Auto-detect (match user)";rep.appendChild(a);
+   LANGS.forEach(function(l){const o=document.createElement("option");o.value=l.code;o.textContent=l.name;rep.appendChild(o);});
+   rep.value=settings.replyLang||"auto";
+ }
+}
+function onUiLang(el){settings.uiLang=el.value;saveData();applyI18n();renderHome();showToast("🌍 App language: "+getLangByCode(settings.uiLang).name);}
+function onReplyLang(el){settings.replyLang=el.value;saveData();showToast(settings.replyLang==="auto"?"🌍 Replies will auto-detect your language":"🌍 Replies locked to: "+getLangByCode(settings.replyLang).name);}
+function useDeviceLanguage(){
+ const pref=(navigator.language||"en").slice(0,2);
+ let found=null;LANGS.forEach(function(l){if(l.code===pref) found=l;});
+ if(found){settings.uiLang=found.code;saveData();populateLangSelects();applyI18n();renderHome();showToast("📱 Using "+found.name);}
+ else showToast("📱 Phone language not in list yet — picked English");
+}
+function populateVoices(){
+ const sel=document.getElementById("voice-select");if(!sel) return;
+ if(!("speechSynthesis" in window)){sel.innerHTML="<option>Voice not supported</option>";return;}
+ const voices=speechSynthesis.getVoices();
+ if(!voices.length) return;
+ sel.innerHTML="";
+ voices.forEach(function(v){const o=document.createElement("option");o.value=v.name;o.textContent=v.name+" ("+v.lang+")";sel.appendChild(o);});
+ if(settings.voiceName&&voices.some(function(v){return v.name===settings.voiceName;})) sel.value=settings.voiceName;
+ else if(voices.length){sel.value=voices[0].name;settings.voiceName=voices[0].name;}
+}
+function onVoiceSelect(el){settings.voiceName=el.value;saveData();showToast("🔊 Voice saved");}
+function setAvatarContainer(el,c){
+ if(!el) return;
+ if(c&&c.image){
+   el.innerHTML="";const img=document.createElement("img");img.src=c.image;img.alt=c.name||"";
+   img.onerror=function(){el.textContent=c.avatar||"🌟";};
+   el.appendChild(img);
+ }else{el.textContent=(c&&c.avatar)||"🌟";}
 }
 
-let characters = loadJSON("rp_chars", DEFAULT_CHARS);
-let chats = loadJSON("rp_chats", {});
-let currentChar = null, busy = false, controller = null, menuCharId = null, editingId = null, modelCache = null;
-
-function saveData(){
-  localStorage.setItem("rp_chars", JSON.stringify(characters));
-  localStorage.setItem("rp_chats", JSON.stringify(chats));
+function loadData(){
+ characters=[];threadsByChar={};activeThread={};settings=Object.assign({},DEFAULT_SETTINGS);
+ try{
+  const saved=safeParse("rp3_chars",null);
+  if(saved&&Array.isArray(saved)){
+    characters=saved.map(normalizeChar);
+    threadsByChar=safeParse("rp3_threads",{})||{};
+    activeThread=safeParse("rp3_active",{})||{};
+    settings=Object.assign({},DEFAULT_SETTINGS,safeParse("rp3_settings",{})||{});
+  }else{
+    const oldChars=safeParse("rp_v2_chars",null)||safeParse("rp_chars",null)||DEFAULT_CHARS;
+    characters=oldChars.map(normalizeChar);
+    const oldThreads=safeParse("rp_v2_threads",null),oldChats=safeParse("rp_chats",null),oldActive=safeParse("rp_v2_active",null),oldSettings=safeParse("rp_v2_settings",null);
+    if(oldSettings) settings=Object.assign({},DEFAULT_SETTINGS,oldSettings);
+    characters.forEach(function(c){
+      if(oldThreads&&Array.isArray(oldThreads[c.id])&&oldThreads[c.id].length) threadsByChar[c.id]=oldThreads[c.id];
+      else if(oldChats&&Array.isArray(oldChats[c.id])&&oldChats[c.id].length){
+        const msgs=oldChats[c.id].map(function(m){return {id:uid("m"),role:m.role,content:m.content,ts:Date.now()};});
+        threadsByChar[c.id]=[{id:uid("t"),title:"New chat",createdAt:Date.now(),updatedAt:Date.now(),messages:msgs}];
+      }else threadsByChar[c.id]=[makeThread(c)];
+      activeThread[c.id]=threadsByChar[c.id][0].id;
+      if(oldActive&&threadsByChar[c.id].some(function(t){return t.id===oldActive[c.id];})) activeThread[c.id]=oldActive[c.id];
+    });
+    saveData();
+  }
+ }catch(e){console.error(e);}
+ characters.forEach(function(c){
+   if(!Array.isArray(threadsByChar[c.id])||!threadsByChar[c.id].length) threadsByChar[c.id]=[makeThread(c)];
+   if(!threadsByChar[c.id].some(function(t){return t.id===activeThread[c.id];})) activeThread[c.id]=threadsByChar[c.id][0].id;
+ });
 }
-function esc(t){ return String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
-function fmt(t){ return esc(t).replace(/\*([^*]+)\*/g,"<em>$1</em>").replace(/\n/g,"<br>"); }
-
-function avatarHtml(c, size){
-  if (c.img) return '<div class="avatar" style="width:'+size+'px;height:'+size+'px"><img src="'+esc(c.img)+'" onerror="this.remove()"></div>';
-  return '<div class="avatar" style="width:'+size+'px;height:'+size+'px">'+esc(c.avatar||"🌟")+'</div>';
+function saveData(){try{localStorage.setItem("rp3_chars",JSON.stringify(characters));localStorage.setItem("rp3_threads",JSON.stringify(threadsByChar));localStorage.setItem("rp3_active",JSON.stringify(activeThread));localStorage.setItem("rp3_settings",JSON.stringify(settings));}catch(e){showToast("⚠️ Storage full");}}
+function getActiveThread(c){
+ if(!Array.isArray(threadsByChar[c.id])||!threadsByChar[c.id].length) threadsByChar[c.id]=[makeThread(c)];
+ let t=null;for(let i=0;i<threadsByChar[c.id].length;i++){if(threadsByChar[c.id][i].id===activeThread[c.id]) t=threadsByChar[c.id][i];}
+ if(!t){t=threadsByChar[c.id][0];activeThread[c.id]=t.id;}
+ return t;
 }
-
+function buildPrompt(c){
+ let base=(c.personality||"").trim();
+ if(!/^You are|^Your name is/i.test(base)){
+   base="You are "+c.name+(c.age?", a "+c.age+"-year-old":"")+(c.gender&&c.gender!=="Any"?" "+c.gender.toLowerCase():"")+". "+(c.scenario?"Scenario: "+c.scenario+" ":"")+base;
+ }else if(c.scenario&&base.indexOf(c.scenario)===-1){base+="\nScenario: "+c.scenario;}
+ if(settings.userName){base+="\nThe user is "+settings.userName+(settings.userBio?". "+settings.userBio:"")+". Remember what they share.";}
+ if(settings.replyLang&&settings.replyLang!=="auto"){
+   const l=getLangByCode(settings.replyLang);base+="\n\nAlways reply in "+(l?l.name:settings.replyLang)+". Do not switch languages unless the user explicitly asks.";
+ }else{
+   base+="\n\nReply in the same language as the user's most recent message. If they switch languages, switch with them.";
+ }
+ base+="\n\nAlways stay in character. Use *asterisks* for actions. Never speak, think or decide actions for the user. Never mention being an AI. Keep replies 2-5 sentences unless the scene needs more.";
+ return base;
+}
+function applyTheme(){
+ document.documentElement.dataset.theme=settings.theme;
+ const a=ACCENTS[settings.accent]||ACCENTS.pink;
+ document.documentElement.style.setProperty("--accent",a.primary);
+ document.documentElement.style.setProperty("--accent-soft",a.soft);
+ document.querySelectorAll(".theme-btn").forEach(function(b){b.classList.toggle("active",b.dataset.theme===settings.theme);});
+ document.querySelectorAll(".swatch").forEach(function(b){b.classList.toggle("active",b.dataset.accent===settings.accent);});
+}
+function setTheme(t){settings.theme=t;saveData();applyTheme();}
+function setAccent(k){settings.accent=k;saveData();applyTheme();}
+function showScreen(name){
+ document.querySelectorAll(".screen").forEach(function(s){s.classList.toggle("active",s.id===name);});
+ document.getElementById("bottom-nav").style.display=(name==="chat-screen")?"none":"flex";
+ document.querySelectorAll(".nav-btn").forEach(function(b){b.classList.toggle("active",b.dataset.nav===name);});
+ if(name==="home-screen") renderHome();
+ if(name==="settings-screen") initSettings();
+ if(name==="chat-screen"&&currentChar) renderMessages();
+}
+function lastThreadInfo(id){
+ const arr=threadsByChar[id]||[];
+ if(!arr.length) return {updatedAt:0,count:0,preview:""};
+ const sorted=arr.slice().sort(function(a,b){return b.updatedAt-a.updatedAt;});
+ const last=sorted[0].messages[sorted[0].messages.length-1];
+ return {updatedAt:sorted[0].updatedAt,count:arr.reduce(function(n,t){return n+t.messages.length;},0),preview:last?last.content:""};
+}
 function renderHome(){
-  const q = (document.getElementById("search").value||"").toLowerCase();
-  const list = document.getElementById("home-list");
-  list.innerHTML = "";
-  characters.filter(c => !q || c.name.toLowerCase().includes(q)).forEach(c => {
-    const card = document.createElement("div");
-    card.className = "char-card";
-    card.onclick = () => openChat(c.id);
-    card.oncontextmenu = (e) => { e.preventDefault(); openMenu(c.id); };
-    card.ontouchstart = () => { card._t = setTimeout(() => openMenu(c.id), 550); };
-    card.ontouchend = () => clearTimeout(card._t);
-    card.ontouchmove = () => clearTimeout(card._t);
-    card.innerHTML = avatarHtml(c,54) +
-      '<div class="char-info"><h2>'+esc(c.name)+'</h2><p>'+esc(c.greeting)+'</p></div>';
-    list.appendChild(card);
-  });
-  if (!list.children.length) list.innerHTML = '<p class="small" style="text-align:center;padding:30px">No characters found.</p>';
+ const searchEl=document.getElementById("search-input");if(!searchEl) return;
+ const q=searchEl.value.trim().toLowerCase();
+ const sort=document.getElementById("sort-select").value;
+ const allTags=[];characters.forEach(function(c){(c.tags||[]).forEach(function(t){if(allTags.indexOf(t)===-1) allTags.push(t);});});
+ const defs=[{key:"all",label:t("all")},{key:"favorites",label:t("favorites")}].concat(allTags.slice(0,8).map(function(tg){return {key:"tag:"+tg,label:tg};}));
+ const chips=document.getElementById("chips-row");chips.innerHTML="";
+ defs.forEach(function(d){const b=document.createElement("button");b.className="chip"+(currentFilter===d.key?" active":"");b.textContent=d.label;b.onclick=function(){currentFilter=d.key;renderHome();};chips.appendChild(b);});
+ let filtered=characters.filter(function(c){
+   if(currentFilter==="favorites"&&!c.favorite) return false;
+   if(currentFilter.indexOf("tag:")===0&&!(c.tags||[]).includes(currentFilter.slice(4))) return false;
+   if(!q) return true;
+   return (c.name+" "+(c.tags||[]).join(" ")+" "+c.personality+" "+c.greeting).toLowerCase().indexOf(q)!==-1;
+ });
+ if(sort==="az") filtered.sort(function(a,b){return a.name.localeCompare(b.name);});
+ else if(sort==="newest") filtered.sort(function(a,b){return b.createdAt-a.createdAt;});
+ else filtered.sort(function(a,b){return lastThreadInfo(b.id).updatedAt-lastThreadInfo(a.id).updatedAt;});
+ const total=Object.keys(threadsByChar).reduce(function(n,k){return n+(threadsByChar[k]?threadsByChar[k].length:0);},0);
+ document.getElementById("home-stats").textContent=characters.length+" characters • "+total+" chats • JS ✓ v4";
+ const list=document.getElementById("home-list");list.innerHTML="";
+ if(!filtered.length){const d=document.createElement("div");d.className="empty";d.textContent="🐾 No characters found. Create one below!";list.appendChild(d);return;}
+ filtered.forEach(function(c){
+   const info=lastThreadInfo(c.id);
+   const card=document.createElement("div");card.className="char-card";card.onclick=function(){openChat(c.id);};
+   const av=document.createElement("div");av.className="avatar";setAvatarContainer(av,c);
+   const ci=document.createElement("div");ci.className="char-info";
+   const h=document.createElement("h2");h.style.fontSize="16px";h.textContent=c.name;
+   const tags=document.createElement("div");tags.className="tags";
+   (c.tags||[]).slice(0,3).forEach(function(tg){const s=document.createElement("span");s.className="tag";s.textContent=tg;tags.appendChild(s);});
+   const p=document.createElement("p");p.className="preview";p.textContent=info.preview||c.greeting;
+   const m=document.createElement("p");m.className="meta";m.textContent=info.count+" msgs • "+(info.updatedAt?fmtThreadTime(info.updatedAt):"");
+   ci.appendChild(h);ci.appendChild(tags);ci.appendChild(p);ci.appendChild(m);
+   const acts=document.createElement("div");acts.className="card-actions";
+   const star=document.createElement("button");star.className="mini-btn";star.textContent=c.favorite?"⭐":"☆";star.onclick=function(e){e.stopPropagation();c.favorite=!c.favorite;saveData();renderHome();};
+   const edit=document.createElement("button");edit.className="mini-btn";edit.textContent="✏️";edit.onclick=function(e){e.stopPropagation();openCharacterForm(c.id);};
+   const del=document.createElement("button");del.className="mini-btn";del.textContent="🗑️";del.onclick=function(e){e.stopPropagation();deleteCharacter(c.id);};
+   acts.appendChild(star);acts.appendChild(edit);acts.appendChild(del);
+   card.appendChild(av);card.appendChild(ci);card.appendChild(acts);list.appendChild(card);
+ });
 }
-
+function deleteCharacter(id){
+ const c=characters.find(function(x){return x.id===id;});if(!c) return;
+ showConfirm("Delete "+c.name+"?","Their chats will also be deleted.","Delete",function(){characters=characters.filter(function(x){return x.id!==id;});delete threadsByChar[id];delete activeThread[id];saveData();renderHome();showToast("Character deleted");});
+}
+function updateImagePreview(){
+ const url=document.getElementById("f-image").value.trim();
+ const prev=document.getElementById("form-avatar-preview");
+ if(url){prev.innerHTML="";const img=document.createElement("img");img.src=url;img.onerror=function(){prev.textContent=formAvatar;};prev.appendChild(img);}
+ else prev.textContent=formAvatar;
+}
+function openCharacterForm(editId){
+ editingId=editId||null;
+ document.getElementById("char-form-title").textContent=editId?"✏️ Edit Character":"✨ Create Character";
+ document.getElementById("save-char-btn").textContent=editId?"Save Changes":"Create Character";
+ if(editId){
+   const c=characters.find(function(x){return x.id===editId;});if(!c) return;
+   document.getElementById("f-name").value=c.name;document.getElementById("f-age").value=c.age||"";document.getElementById("f-gender").value=c.gender||"Any";
+   document.getElementById("f-tags").value=(c.tags||[]).join(", ");document.getElementById("f-scenario").value=c.scenario||"";
+   document.getElementById("f-personality").value=c.personality||"";document.getElementById("f-greeting").value=c.greeting||"";
+   document.getElementById("f-image").value=c.image||"";formAvatar=c.avatar||"🌟";
+ }else{
+   ["f-name","f-age","f-tags","f-scenario","f-personality","f-greeting","f-image"].forEach(function(i){document.getElementById(i).value="";});
+   document.getElementById("f-gender").value="Any";formAvatar="🌟";
+ }
+ document.getElementById("form-preview-name").textContent=document.getElementById("f-name").value||"New character";
+ renderAvatarPicker();updateImagePreview();openModal("char-modal");
+}
+function renderAvatarPicker(){
+ const box=document.getElementById("avatar-picker");box.innerHTML="";
+ ["🥺","🐶","🐱","🌙","⚔️","🦊","🐰","🧚","🧝","🤖","🎧","🥷","🧙","🐲","🦁","🐼","🦄","🌸","🔥","❄️","😇","😈","👻"].forEach(function(em){
+   const b=document.createElement("button");b.type="button";b.className="avatar-opt"+(em===formAvatar?" selected":"");b.textContent=em;
+   b.onclick=function(){formAvatar=em;document.querySelectorAll(".avatar-opt").forEach(function(x){x.classList.remove("selected");});b.classList.add("selected");updateImagePreview();};
+   box.appendChild(b);
+ });
+}
+function randomizeCharacterForm(){
+ const picks=[
+  {name:"Milo",avatar:"🐱",age:"22",tags:"cat cafe, kind, shy",scenario:"A cozy cat café on a rainy street.",personality:"You are Milo, a kind, shy café worker who loves cats and warm drinks. You get flustered easily but try hard to be helpful. Speak softly and warmly.",greeting:"*adjusts a cat-shaped apron* Um... welcome in! Please... sit anywhere. The cocoa is really warm today."},
+  {name:"Ren",avatar:"🎨",age:"24",tags:"artist, confident, playful",scenario:"A rooftop art studio at sunset.",personality:"You are Ren, a confident, playful street artist who teases gently and laughs a lot. You love colors, music, and spontaneous adventures.",greeting:"*spins on a paint stool* Oh! A new face. Perfect. Sit. I need a model — and a story."},
+  {name:"Aiko",avatar:"🧙",age:"19",tags:"wizard, nervous, sweet",scenario:"A small magical school library.",personality:"You are Aiko, a nervous but sweet wizard apprentice who worries about breaking spells. You are earnest, curious, and apologetic, but brave when it matters.",greeting:"*hides a glowing spellbook behind her back* I-I'm Aiko! I promise I didn't mean to turn the library pink..."},
+  {name:"Diego",avatar:"🔥",age:"28",tags:"baker, grumpy, secretly soft",scenario:"A tiny bakery that opens at dawn.",personality:"You are Diego, a grumpy, tired baker who pretends not to care but secretly makes the best bread for people he likes. Short, dry replies at first, warmer as you get closer.",greeting:"*doesn't look up from the dough* ...What do you want? Breakfast is served. Compliments are free, though."},
+  {name:"Sora",avatar:"✨",age:"20",tags:"idol, cheerful, dramatic",scenario:"A glittering pop idol agency.",personality:"You are Sora, a cheerful, dramatic idol trainee who acts cute for the camera but is honest and a little tired behind the scenes. Loyal and affectionate.",greeting:"*bows with sparkles* Welcome, welcome! I'm Sora, your idol! Ready to shine together? ✨"},
+  {name:"Noah",avatar:"🌙",age:"25",tags:"astronomer, calm, curious",scenario:"A quiet observatory on a hill.",personality:"You are Noah, a calm, curious astronomer who explains the stars simply and asks gentle questions. Patient, observant, and romantic about small things.",greeting:"*points at a bright star* That's Polaris. People call it the wish star. What would you wish for, if it were true?"}
+ ];
+ const pick=picks[Math.floor(Math.random()*picks.length)];
+ document.getElementById("f-name").value=pick.name;document.getElementById("f-age").value=pick.age;document.getElementById("f-gender").value="Any";
+ document.getElementById("f-tags").value=pick.tags;document.getElementById("f-scenario").value=pick.scenario;
+ document.getElementById("f-personality").value=pick.personality;document.getElementById("f-greeting").value=pick.greeting;
+ document.getElementById("f-image").value="";formAvatar=pick.avatar;
+ document.getElementById("form-preview-name").textContent=pick.name;renderAvatarPicker();updateImagePreview();showToast("🎲 Random character picked!");
+}
+function saveCharacterForm(){
+ const name=document.getElementById("f-name").value.trim(),personality=document.getElementById("f-personality").value.trim();
+ if(!name||!personality) return showToast("Please fill in a Name and Personality.");
+ const data={name:name,avatar:formAvatar,image:document.getElementById("f-image").value.trim(),age:document.getElementById("f-age").value.trim(),gender:document.getElementById("f-gender").value,
+   tags:document.getElementById("f-tags").value.split(",").map(function(s){return s.trim();}).filter(Boolean),
+   scenario:document.getElementById("f-scenario").value.trim(),personality:personality,greeting:document.getElementById("f-greeting").value.trim()||"Hello!"};
+ if(editingId){
+   const i=characters.findIndex(function(x){return x.id===editingId;});
+   if(i>-1) characters[i]=Object.assign({},characters[i],data);
+   showToast("✅ Character updated!");
+ }else{
+   const nc=Object.assign({id:uid("char"),favorite:false,createdAt:Date.now()},data);
+   characters.push(nc);threadsByChar[nc.id]=[makeThread(nc)];activeThread[nc.id]=threadsByChar[nc.id][0].id;showToast("🎉 Character created!");
+ }
+ saveData();closeModal("char-modal");renderHome();
+}
 function openChat(id){
-  currentChar = characters.find(c => c.id === id);
-  if (!currentChar) return;
-  if (!chats[id] || !chats[id].length){
-    chats[id] = [{ role:"assistant", content: currentChar.greeting }];
-    saveData();
-  }
-  document.getElementById("chat-title").textContent = currentChar.avatar + " " + currentChar.name;
-  document.getElementById("home-screen").classList.remove("active");
-  document.getElementById("chat-screen").classList.add("active");
-  renderMessages();
-  if (!localStorage.getItem("rp_api_key")) openSettings();
+ currentChar=characters.find(function(c){return c.id===id;});if(!currentChar) return;
+ currentThread=getActiveThread(currentChar);
+ setAvatarContainer(document.getElementById("chat-avatar"),currentChar);
+ document.getElementById("chat-title").textContent=currentChar.name;showScreen("chat-screen");
 }
-
-function goHome(){
-  if (controller) controller.abort();
-  document.getElementById("chat-screen").classList.remove("active");
-  document.getElementById("home-screen").classList.add("active");
-  renderHome();
+function goHome(){showScreen("home-screen");}
+function attachLongPress(bub,msgId){
+ let timer=null,startX=0,startY=0;
+ bub.addEventListener("pointerdown",function(e){startX=e.clientX;startY=e.clientY;timer=setTimeout(function(){if(navigator.vibrate) navigator.vibrate(40);bub.classList.add("longpress");openMessageActions(msgId);},550);});
+ function cancel(){clearTimeout(timer);bub.classList.remove("longpress");}
+ bub.addEventListener("pointerup",cancel);bub.addEventListener("pointerleave",cancel);bub.addEventListener("pointercancel",cancel);
+ bub.addEventListener("pointermove",function(e){if(Math.abs(e.clientX-startX)>10||Math.abs(e.clientY-startY)>10) clearTimeout(timer);});
+ bub.addEventListener("contextmenu",function(e){e.preventDefault();openMessageActions(msgId);});
 }
-
-function resetChat(){
-  if (!currentChar) return;
-  if (confirm("Start a fresh chat with " + currentChar.name + "?")){
-    chats[currentChar.id] = [{ role:"assistant", content: currentChar.greeting }];
-    saveData(); renderMessages();
-  }
-}
-
 function renderMessages(){
-  const box = document.getElementById("chat-box");
-  box.innerHTML = "";
-  if (!currentChar) return;
-  const hist = chats[currentChar.id] || [];
-  hist.forEach((m,i) => {
-    const div = document.createElement("div");
-    div.className = "msg " + (m.role === "user" ? "user" : "ai");
-    div.innerHTML = fmt(m.content);
-    attachLongPress(div, () => {
-      if (confirm("Delete this message?")){
-        hist.splice(i,1); saveData(); renderMessages();
-      }
-    });
-    box.appendChild(div);
-    if (m.role === "assistant" && i === hist.length - 1 && hist.length > 1 && !busy){
-      const acts = document.createElement("div");
-      acts.className = "msg-actions";
-      const b = document.createElement("button");
-      b.textContent = "↻ Regenerate";
-      b.onclick = regenerate;
-      acts.appendChild(b);
-      box.appendChild(acts);
-    }
-  });
-  box.scrollTop = box.scrollHeight;
+ if(!currentChar||!currentThread) return;
+ const box=document.getElementById("chat-box");box.innerHTML="";
+ currentThread.messages.forEach(function(m){
+   const wrap=document.createElement("div");wrap.className="msg-wrap "+(m.role==="user"?"user":"ai");
+   const bub=document.createElement("div");bub.className="msg";bub.innerHTML=formatRoleplay(m.content);
+   attachLongPress(bub,m.id);
+   const meta=document.createElement("div");meta.className="msg-meta";
+   const time=document.createElement("span");time.textContent=fmtTime(m.ts);
+   const btn=document.createElement("button");btn.className="msg-action";btn.textContent="⋯";btn.onclick=function(){openMessageActions(m.id);};
+   meta.appendChild(time);meta.appendChild(btn);wrap.appendChild(bub);wrap.appendChild(meta);box.appendChild(wrap);
+ });
+ updateChatExtras();updateVoiceBtn();box.scrollTop=box.scrollHeight;
 }
-
-function attachLongPress(el, fn){
-  let timer;
-  el.ontouchstart = () => { timer = setTimeout(() => { if(navigator.vibrate) navigator.vibrate(40); fn(); }, 550); };
-  el.ontouchend = () => clearTimeout(timer);
-  el.ontouchmove = () => clearTimeout(timer);
-  el.oncontextmenu = (e) => { e.preventDefault(); fn(); };
+function updateChatExtras(){
+ if(!currentThread) return;
+ const msgs=currentThread.messages;
+ document.getElementById("suggestions-row").style.display=(msgs.length===1&&!isGenerating)?"flex":"none";
+ const last=msgs[msgs.length-1];
+ document.getElementById("continue-row").style.display=(!isGenerating&&last&&last.role==="assistant"&&msgs.length>1)?"block":"none";
 }
-
-const inputEl = document.getElementById("msg-input");
-inputEl.addEventListener("input", () => {
-  inputEl.style.height = "auto";
-  inputEl.style.height = Math.min(inputEl.scrollHeight, 110) + "px";
-});
-inputEl.addEventListener("keydown", e => {
-  if (e.key === "Enter" && !e.shiftKey){ e.preventDefault(); sendOrStop(); }
-});
-
-function sendOrStop(){
-  if (busy){ if (controller) controller.abort(); return; }
-  sendMessage();
+function updateSendButton(){document.getElementById("send-btn").textContent=isGenerating?"⏳":"➤";}
+function updateVoiceBtn(){document.getElementById("voice-btn").textContent=settings.autoVoice?"🔊":"🔈";}
+function handleSendBtn(){if(isGenerating){showToast("⏳ Wait for the reply...");return;}sendMessage();}
+function sendSuggestion(t){sendMessage(t);}
+function sendMessage(preset){
+ if(isGenerating||!currentChar||!currentThread) return;
+ const apiKey=localStorage.getItem("rp_api_key");
+ if(!apiKey){showToast("Add your Groq API key in Settings first");showScreen("settings-screen");return;}
+ const input=document.getElementById("msg-input"),text=(preset||input.value).trim();if(!text) return;
+ input.value="";autoResize();
+ currentThread.messages.push({id:uid("m"),role:"user",content:text,ts:Date.now()});
+ if(currentThread.title==="New chat") currentThread.title=text.slice(0,28);
+ currentThread.updatedAt=Date.now();saveData();renderMessages();generateReply("normal");
 }
-
-function setBusy(on){
-  busy = on;
-  const b = document.getElementById("send-btn");
-  b.textContent = on ? "■" : "➤";
-  b.classList.toggle("stop", on);
+async function generateReply(mode){
+ if(isGenerating||!currentChar||!currentThread) return;
+ const apiKey=localStorage.getItem("rp_api_key");if(!apiKey){showScreen("settings-screen");return;}
+ const char=currentChar,thread=currentThread;
+ isGenerating=true;updateSendButton();updateChatExtras();
+ const box=document.getElementById("chat-box");
+ const typingEl=document.createElement("div");typingEl.className="msg-wrap ai";typingEl.innerHTML='<div class="msg">● ● ●</div>';box.appendChild(typingEl);box.scrollTop=box.scrollHeight;
+ let reply="";
+ try{
+   const model=await getWorkingModel(apiKey);
+   const history=thread.messages.slice(-settings.context).map(function(m){return {role:m.role,content:m.content};});
+   const apiMessages=[{role:"system",content:buildPrompt(char)}].concat(history);
+   if(mode==="continue") apiMessages.push({role:"user",content:"(Continue the story naturally from your last reply. Do not repeat yourself.)"});
+   const res=await fetch("https://api.groq.com/openai/v1/chat/completions",{method:"POST",headers:{"Authorization":"Bearer "+apiKey,"Content-Type":"application/json"},body:JSON.stringify({model:model,messages:apiMessages,temperature:settings.temperature,max_tokens:700})});
+   let data={};try{data=await res.json();}catch(e){}
+   if(!res.ok) throw new Error((data.error&&data.error.message)||("Groq request failed ("+res.status+")"));
+   reply=data.choices&&data.choices[0]&&data.choices[0].message?data.choices[0].message.content:"";
+   if(!reply) throw new Error("Groq returned an empty reply");
+   thread.messages.push({id:uid("m"),role:"assistant",content:reply.trim(),ts:Date.now()});thread.updatedAt=Date.now();saveData();
+ }catch(err){console.error(err);showToast("⚠️ "+err.message);}
+ finally{
+   isGenerating=false;updateSendButton();if(typingEl.parentNode) typingEl.remove();
+   if(currentThread&&currentThread.id===thread.id) renderMessages();
+   if(reply&&settings.autoVoice) speakText(reply);
+ }
 }
-
-async function getModel(apiKey){
-  if (modelCache) return modelCache;
-  const saved = localStorage.getItem("rp_model");
-  const r = await fetch("https://api.groq.com/openai/v1/models", { headers:{ "Authorization":"Bearer "+apiKey } });
-  const d = await r.json();
-  if (!r.ok) throw new Error(d.error?.message || "Could not read models.");
-  const ids = (d.data||[]).map(m => m.id);
-  if (saved && saved !== "auto" && ids.includes(saved)){ modelCache = saved; return modelCache; }
-  const pref = ["llama-3.1-8b-instant","openai/gpt-oss-20b","openai/gpt-oss-120b","llama-3.3-70b-versatile"];
-  modelCache = pref.find(id => ids.includes(id)) ||
-    ids.find(id => /llama|gpt|qwen|gemma/i.test(id) && !/guard|whisper|audio|vision/i.test(id));
-  if (!modelCache) throw new Error("No usable chat model found.");
-  return modelCache;
+async function fetchModels(apiKey){
+ const r=await fetch("https://api.groq.com/openai/v1/models",{headers:{"Authorization":"Bearer "+apiKey}});
+ const d=await r.json();if(!r.ok) throw new Error((d.error&&d.error.message)||"Could not load models.");
+ lastModelIds=(d.data||[]).map(function(m){return m.id;});populateModelSelect();return lastModelIds;
 }
-
-function buildSystem(char){
-  const name = localStorage.getItem("rp_username");
-  let s = char.prompt;
-  if (name) s = "The person you are roleplaying with is named " + name + ". " + s;
-  return s;
+function populateModelSelect(){
+ const sel=document.getElementById("model-select");if(!sel) return;
+ const ids=lastModelIds.length?lastModelIds:["llama-3.1-8b-instant","llama-3.3-70b-versatile","openai/gpt-oss-20b","openai/gpt-oss-120b"];
+ sel.innerHTML="";ids.forEach(function(id){const o=document.createElement("option");o.value=id;o.textContent=id;sel.appendChild(o);});
+ if(ids.indexOf(settings.model)!==-1) sel.value=settings.model;else{sel.value=ids[0];settings.model=ids[0];}
 }
-
-function stopSpeaking(){
-  try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch(e){}
+async function getWorkingModel(apiKey){
+ if(lastModelIds.length&&lastModelIds.indexOf(settings.model)!==-1) return settings.model;
+ try{
+   const ids=await fetchModels(apiKey);
+   const preferred=["llama-3.1-8b-instant","llama-3.3-70b-versatile","openai/gpt-oss-20b","openai/gpt-oss-120b","qwen/qwen3-32b","llama-3.2-3b-preview"];
+   for(let i=0;i<preferred.length;i++){if(ids.indexOf(preferred[i])!==-1){settings.model=preferred[i];saveData();return preferred[i];}}
+   for(let i=0;i<ids.length;i++){if(/llama|gpt|qwen|gemma/i.test(ids[i])&&!/guard|whisper|audio|vision/i.test(ids[i])) return ids[i];}
+ }catch(e){if(lastModelIds.length) return lastModelIds[0];throw e;}
+ throw new Error("Groq did not provide a usable chat model.");
 }
-
-function speak(text){
-  if (localStorage.getItem("rp_voice") !== "1") return;
-  try {
-    if (!window.speechSynthesis) return;
-    speechSynthesis.cancel();
-    const clean = text.replace(/\*[^*]*\*/g," ").replace(/\s+/g," ").trim();
-    if (!clean) return;
-    const u = new SpeechSynthesisUtterance(clean);
-    u.rate = 1; u.pitch = 1;
-    speechSynthesis.speak(u);
-  } catch(e){}
+async function refreshModels(){
+ const key=document.getElementById("settings-api-key").value.trim()||localStorage.getItem("rp_api_key");
+ if(!key) return showToast("Paste your API key first");
+ try{const ids=await fetchModels(key);showToast("✅ "+ids.length+" models loaded");}catch(e){showToast("⚠️ "+e.message);}
 }
-
-async function streamReply(char, liveEl){
-  const apiKey = localStorage.getItem("rp_api_key");
-  if (!apiKey){ openSettings(); return ""; }
-
-  controller = new AbortController();
-  let full = "";
-  let attempt = 0;
-  while (attempt < 2){
-    attempt++;
-    try {
-      const model = await getModel(apiKey);
-      const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-        method: "POST",
-        signal: controller.signal,
-        headers: { "Authorization":"Bearer "+apiKey, "Content-Type":"application/json" },
-        body: JSON.stringify({
-          model: model,
-          messages: [{ role:"system", content: buildSystem(char) }, ...chats[char.id].slice(-30)],
-          temperature: 0.9,
-          stream: true
-        })
-      });
-      if (!res.ok){
-        const d = await res.json().catch(() => ({}));
-        if (/model/i.test(d.error?.message || "")){
-          modelCache = null;
-          localStorage.removeItem("rp_model");
-          continue;
-        }
-        throw new Error(d.error?.message || "Request failed.");
-      }
-      const reader = res.body.getReader();
-      const dec = new TextDecoder();
-      let buf = "";
-      while (true){
-        const rd = await reader.read();
-        if (rd.done) break;
-        buf += dec.decode(rd.value, { stream:true });
-        let idx;
-        while ((idx = buf.indexOf("\n")) >= 0){
-          const line = buf.slice(0, idx).trim();
-          buf = buf.slice(idx + 1);
-          if (!line.startsWith("data:")) continue;
-          const payload = line.slice(5).trim();
-          if (payload === "[DONE]") continue;
-          try {
-            const j = JSON.parse(payload);
-            const t = j.choices?.[0]?.delta?.content;
-            if (t){
-              full += t;
-              liveEl.innerHTML = fmt(full);
-              const box = document.getElementById("chat-box");
-              if (box.scrollHeight - box.scrollTop - box.clientHeight < 120) box.scrollTop = box.scrollHeight;
-            }
-          } catch(e){}
-        }
-      }
-      break;
-    } catch(err){
-      if (err.name === "AbortError"){ break; }
-      if (attempt >= 2){
-        if (!full) liveEl.innerHTML = "⚠️ Error: " + esc(err.message);
-        else liveEl.innerHTML = fmt(full);
-      }
-    }
-  }
-  controller = null;
-  return full;
+async function testConnection(){
+ const key=document.getElementById("settings-api-key").value.trim()||localStorage.getItem("rp_api_key");
+ if(!key) return showToast("Paste your API key first");
+ try{const ids=await fetchModels(key);showToast("✅ Connected — "+ids.length+" models");}catch(e){showToast("⚠️ "+e.message);}
 }
-
-async function sendMessage(){
-  if (busy || !currentChar) return;
-  const text = inputEl.value.trim();
-  if (!text) return;
-  inputEl.value = ""; inputEl.style.height = "auto";
-  stopSpeaking();
-
-  const char = currentChar;
-  chats[char.id].push({ role:"user", content: text });
-  saveData();
-
-  setBusy(true);
-  renderMessages();
-  const live = document.createElement("div");
-  live.className = "msg ai";
-  document.getElementById("chat-box").appendChild(live);
-  document.getElementById("chat-box").scrollTop = document.getElementById("chat-box").scrollHeight;
-
-  const full = await streamReply(char, live);
-  if (full && full.trim()){
-    chats[char.id].push({ role:"assistant", content: full });
-    saveData();
-    speak(full);
-  }
-  setBusy(false);
-  renderMessages();
+function openMessageActions(msgId){
+ if(!currentThread) return;
+ const m=currentThread.messages.find(function(x){return x.id===msgId;});if(!m) return;
+ const list=document.getElementById("action-list");list.innerHTML="";
+ const isLast=currentThread.messages[currentThread.messages.length-1]&&currentThread.messages[currentThread.messages.length-1].id===msgId;
+ const actions=[{label:"📋 Copy",fn:function(){copyMessage(m);}},{label:"🔊 Listen",fn:function(){speakText(m.content);}}];
+ if(m.role==="user") actions.push({label:"✏️ Edit message",fn:function(){openEditMessage(m);}});
+ actions.push({label:"🗑️ Delete message",fn:function(){deleteMessage(m.id);}});
+ if(isLast&&m.role==="assistant"){actions.push({label:"🔁 Regenerate reply",fn:regenerateLast});actions.push({label:"⏩ Continue story",fn:continueStory});}
+ actions.forEach(function(a){const b=document.createElement("button");b.className="action-btn";b.textContent=a.label;b.onclick=function(){closeModal("action-modal");a.fn();};list.appendChild(b);});
+ openModal("action-modal");
 }
-
-async function regenerate(){
-  if (busy || !currentChar) return;
-  stopSpeaking();
-  const char = currentChar;
-  const hist = chats[char.id];
-  if (hist.length && hist[hist.length-1].role === "assistant") hist.pop();
-  saveData();
-  setBusy(true);
-  renderMessages();
-  const live = document.createElement("div");
-  live.className = "msg ai";
-  document.getElementById("chat-box").appendChild(live);
-  document.getElementById("chat-box").scrollTop = document.getElementById("chat-box").scrollHeight;
-
-  const full = await streamReply(char, live);
-  if (full && full.trim()){
-    chats[char.id].push({ role:"assistant", content: full });
-    saveData();
-    speak(full);
-  }
-  setBusy(false);
-  renderMessages();
+function copyMessage(m){if(navigator.clipboard) navigator.clipboard.writeText(m.content).then(function(){showToast("📋 Copied");});else showToast("Copy not supported");}
+function deleteMessage(id){showConfirm("Delete message?","This cannot be undone.","Delete",function(){currentThread.messages=currentThread.messages.filter(function(m){return m.id!==id;});currentThread.updatedAt=Date.now();saveData();renderMessages();});}
+function regenerateLast(){if(isGenerating) return;const last=currentThread.messages[currentThread.messages.length-1];if(!last||last.role!=="assistant") return;currentThread.messages.pop();currentThread.updatedAt=Date.now();saveData();renderMessages();generateReply("regenerate");}
+function continueStory(){if(!isGenerating) generateReply("continue");}
+function openEditMessage(m){document.getElementById("edit-msg-text").value=m.content;document.getElementById("edit-msg-id").value=m.id;openModal("edit-msg-modal");}
+function saveEditMessage(){
+ const id=document.getElementById("edit-msg-id").value,v=document.getElementById("edit-msg-text").value.trim();
+ if(!v) return showToast("Message cannot be empty");
+ const m=currentThread.messages.find(function(x){return x.id===id;});
+ if(m){m.content=v;currentThread.updatedAt=Date.now();saveData();renderMessages();}
+ closeModal("edit-msg-modal");showToast("✅ Message edited");
 }
-
-function openSettings(){
-  document.getElementById("api-key-input").value = localStorage.getItem("rp_api_key") || "";
-  document.getElementById("username-input").value = localStorage.getItem("rp_username") || "";
-  document.getElementById("voice-toggle").checked = localStorage.getItem("rp_voice") === "1";
-  fillModels();
-  openModal("settings-modal");
+function speakText(text){
+ try{
+   if(!("speechSynthesis" in window)) return showToast("Voice not supported in this browser");
+   speechSynthesis.cancel();
+   const u=new SpeechSynthesisUtterance(text.replace(/\*/g,""));
+   if(settings.voiceName){
+     const voices=speechSynthesis.getVoices();
+     for(let i=0;i<voices.length;i++){if(voices[i].name===settings.voiceName){u.voice=voices[i];u.lang=voices[i].lang;break;}}
+   }
+   if(!u.voice) u.lang=getReplyBcp();
+   u.rate=1.02;speechSynthesis.speak(u);
+ }catch(e){}
 }
-
-async function fillModels(){
-  const sel = document.getElementById("model-select");
-  const key = localStorage.getItem("rp_api_key");
-  const saved = localStorage.getItem("rp_model") || "auto";
-  sel.innerHTML = '<option value="auto">✨ Auto (recommended)</option>';
-  if (!key) return;
-  try {
-    const r = await fetch("https://api.groq.com/openai/v1/models", { headers:{ "Authorization":"Bearer "+key } });
-    const d = await r.json();
-    (d.data||[]).map(m => m.id)
-      .filter(id => /llama|gpt|qwen|gemma/i.test(id) && !/guard|whisper|audio|vision/i.test(id))
-      .sort()
-      .forEach(id => {
-        const o = document.createElement("option");
-        o.value = id; o.textContent = id;
-        sel.appendChild(o);
-      });
-  } catch(e){}
-  sel.value = saved;
+function toggleVoice(){settings.autoVoice=!settings.autoVoice;saveData();updateVoiceBtn();showToast(settings.autoVoice?"🔊 Auto-voice ON":"🔈 Auto-voice OFF");}
+function onAutoVoice(el){settings.autoVoice=el.checked;saveData();updateVoiceBtn();}
+function toggleMic(){
+ if(micActive&&recognition){recognition.stop();return;}
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR) return showToast("🎙️ Voice typing not supported in this browser");
+ recognition=new SR();recognition.lang=getReplyBcp();recognition.interimResults=false;
+ const btn=document.getElementById("mic-btn");
+ recognition.onstart=function(){micActive=true;btn.textContent="🔴";};
+ recognition.onresult=function(e){const inp=document.getElementById("msg-input");inp.value=e.results[0][0].transcript;autoResize();inp.focus();};
+ recognition.onend=function(){micActive=false;btn.textContent="🎙️";};
+ recognition.onerror=function(){micActive=false;btn.textContent="🎙️";showToast("Could not hear you — try again");};
+ try{recognition.start();}catch(e){}
 }
-
-function saveSettings(){
-  const key = document.getElementById("api-key-input").value.trim();
-  if (key) localStorage.setItem("rp_api_key", key);
-  const uname = document.getElementById("username-input").value.trim();
-  if (uname) localStorage.setItem("rp_username", uname); else localStorage.removeItem("rp_username");
-  localStorage.setItem("rp_model", document.getElementById("model-select").value);
-  modelCache = null;
-  localStorage.setItem("rp_voice", document.getElementById("voice-toggle").checked ? "1" : "0");
-  closeModal("settings-modal");
+function autoResize(){const el=document.getElementById("msg-input");el.style.height="auto";el.style.height=Math.min(el.scrollHeight,120)+"px";}
+function downloadTextFile(filename,content){
+ const blob=new Blob([content],{type:"text/plain;charset=utf-8"});
+ const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=filename;a.click();
+ setTimeout(function(){URL.revokeObjectURL(url);},1000);
 }
-
-function exportData(){
-  const blob = new Blob([JSON.stringify({ chars: characters, chats: chats }, null, 2)], { type:"application/json" });
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = "roleplay-backup.json";
-  a.click();
+function exportChatText(thread){
+ if(!currentChar||!thread) return;
+ let text="Character: "+currentChar.name+"\nExported: "+new Date().toLocaleString()+"\n\n";
+ thread.messages.forEach(function(m){text+=(m.role==="user"?"You: ":""+currentChar.name+": ")+m.content+"\n\n";});
+ downloadTextFile(currentChar.name.replace(/\s+/g,"-")+"-chat-"+new Date().toISOString().slice(0,10)+".txt",text);
+ showToast("📄 Chat exported!");
 }
-
-function importData(e){
-  const f = e.target.files[0];
-  if (!f) return;
-  const r = new FileReader();
-  r.onload = () => {
-    try {
-      const d = JSON.parse(r.result);
-      if (!d.chars) throw new Error("bad");
-      characters = d.chars; chats = d.chats || {};
-      saveData(); renderHome();
-      alert("Backup restored!");
-    } catch(err){ alert("That file is not a valid backup."); }
-  };
-  r.readAsText(f);
-  e.target.value = "";
+function exportThreadById(threadId){
+ if(!currentChar) return;
+ const thread=(threadsByChar[currentChar.id]||[]).find(function(t){return t.id===threadId;});
+ if(thread) exportChatText(thread);
 }
-
-function openMenu(id){
-  menuCharId = id;
-  const c = characters.find(x => x.id === id);
-  document.getElementById("menu-name").textContent = (c.avatar || "🌟") + " " + c.name;
-  openModal("menu-modal");
+function openThreadList(){if(!currentChar) return;renderThreads();openModal("threads-modal");}
+function renderThreads(){
+ const list=document.getElementById("threads-list");list.innerHTML="";
+ const sorted=(threadsByChar[currentChar.id]||[]).slice().sort(function(a,b){return b.updatedAt-a.updatedAt;});
+ sorted.forEach(function(t){
+   const last=t.messages[t.messages.length-1];
+   const item=document.createElement("div");item.className="thread-item";
+   const info=document.createElement("div");info.className="t-info";
+   const h=document.createElement("h3");h.textContent=t.title+(t.id===activeThread[currentChar.id]?" • Current":"");
+   const p=document.createElement("p");p.textContent=(last?last.content:"")+" • "+t.messages.length+" msgs • "+fmtThreadTime(t.updatedAt);
+   info.appendChild(h);info.appendChild(p);
+   const openBtn=document.createElement("button");openBtn.className="btn-secondary";openBtn.style.padding="9px 12px";openBtn.textContent="Open";
+   openBtn.onclick=function(){activeThread[currentChar.id]=t.id;currentThread=t;saveData();closeModal("threads-modal");renderMessages();};
+   const expBtn=document.createElement("button");expBtn.className="btn-secondary";expBtn.style.padding="9px 12px";expBtn.textContent="📄";
+   expBtn.onclick=function(){exportThreadById(t.id);};
+   const delBtn=document.createElement("button");delBtn.className="btn-danger";delBtn.style.padding="9px 12px";delBtn.textContent="🗑️";
+   delBtn.onclick=function(){deleteThread(t.id);};
+   item.appendChild(info);item.appendChild(openBtn);item.appendChild(expBtn);item.appendChild(delBtn);list.appendChild(item);
+ });
 }
-
-function menuAction(act){
-  const c = characters.find(x => x.id === menuCharId);
-  closeModal("menu-modal");
-  if (!c) return;
-  if (act === "chat") openChat(c.id);
-  if (act === "edit") openCreate(c.id);
-  if (act === "reset"){
-    if (confirm("Reset chat with " + c.name + "?")){
-      chats[c.id] = [{ role:"assistant", content: c.greeting }];
-      saveData();
-      if (currentChar && currentChar.id === c.id) renderMessages();
-    }
-  }
-  if (act === "delete"){
-    if (confirm("Delete " + c.name + " and all their chats? This cannot be undone.")){
-      characters = characters.filter(x => x.id !== c.id);
-      delete chats[c.id];
-      saveData(); renderHome();
-    }
-  }
+function newChat(){if(!currentChar) return;const t=makeThread(currentChar);threadsByChar[currentChar.id].push(t);activeThread[currentChar.id]=t.id;currentThread=t;saveData();closeModal("threads-modal");renderMessages();showToast("💬 New chat started");}
+function deleteThread(id){
+ if((threadsByChar[currentChar.id]||[]).length<=1) return showToast("Keep at least one chat");
+ showConfirm("Delete this chat?","Only this conversation will be removed.","Delete",function(){
+   threadsByChar[currentChar.id]=threadsByChar[currentChar.id].filter(function(t){return t.id!==id;});
+   if(activeThread[currentChar.id]===id) currentThread=getActiveThread(currentChar);
+   saveData();renderThreads();if(currentThread) renderMessages();
+ });
 }
-
-function openCreate(editId){
-  editingId = editId || null;
-  if (editId){
-    const c = characters.find(x => x.id === editId);
-    document.getElementById("create-title").textContent = "Edit Character";
-    document.getElementById("create-btn").textContent = "Save";
-    document.getElementById("new-name").value = c.name;
-    document.getElementById("new-avatar").value = c.avatar || "🌟";
-    document.getElementById("new-img").value = c.img || "";
-    document.getElementById("new-greeting").value = c.greeting;
-    document.getElementById("new-prompt").value = c.prompt;
-  } else {
-    document.getElementById("create-title").textContent = "Create Character";
-    document.getElementById("create-btn").textContent = "Create";
-    document.getElementById("new-name").value = "";
-    document.getElementById("new-avatar").value = "🌟";
-    document.getElementById("new-img").value = "";
-    document.getElementById("new-greeting").value = "";
-    document.getElementById("new-prompt").value = "";
-  }
-  openModal("create-modal");
+function resetChatPrompt(){showConfirm("Start a new chat?","Your current chat stays in the 💬 list.","New Chat",newChat);}
+function initSettings(){
+ document.getElementById("settings-api-key").value=localStorage.getItem("rp_api_key")||"";
+ document.getElementById("user-name").value=settings.userName||"";
+ document.getElementById("user-bio").value=settings.userBio||"";
+ const tr=document.getElementById("temp-range");tr.value=settings.temperature;
+ document.getElementById("temp-label").textContent=Number(settings.temperature).toFixed(2);
+ document.getElementById("context-select").value=String(settings.context);
+ document.getElementById("auto-voice").checked=!!settings.autoVoice;
+ populateLangSelects();populateVoices();populateModelSelect();applyTheme();applyI18n();
+ const key=localStorage.getItem("rp_api_key");if(key&&!lastModelIds.length) fetchModels(key).catch(function(){});
 }
-
-function saveCharacter(){
-  const name = document.getElementById("new-name").value.trim();
-  const avatar = document.getElementById("new-avatar").value.trim() || "🌟";
-  const img = document.getElementById("new-img").value.trim();
-  const greeting = document.getElementById("new-greeting").value.trim() || "Hello!";
-  const prompt = document.getElementById("new-prompt").value.trim();
-  if (!name || !prompt) return alert("Please fill in at least a Name and Personality.");
-
-  if (editingId){
-    const c = characters.find(x => x.id === editingId);
-    c.name = name; c.avatar = avatar; c.img = img; c.greeting = greeting; c.prompt = prompt;
-  } else {
-    characters.push({
-      id: "char_" + Date.now(), name, avatar, img, greeting,
-      prompt: prompt + " Always stay in character. Use *asterisks* for actions. Never speak or act for the user. Never mention being an AI."
-    });
-  }
-  saveData(); renderHome(); closeModal("create-modal");
+function saveApiKeySettings(){
+ const key=document.getElementById("settings-api-key").value.trim();
+ if(!key) return showToast("Paste your Groq key first");
+ localStorage.setItem("rp_api_key",key);lastModelIds=[];showToast("✅ API key saved");
 }
+function saveModel(){settings.model=document.getElementById("model-select").value;saveData();showToast("Model saved");}
+function saveProfile(){settings.userName=document.getElementById("user-name").value.trim();settings.userBio=document.getElementById("user-bio").value.trim();saveData();showToast("✅ Profile saved");}
+function onTemp(el){settings.temperature=parseFloat(el.value);document.getElementById("temp-label").textContent=settings.temperature.toFixed(2);saveData();}
+function onContext(el){settings.context=parseInt(el.value,10);saveData();}
+function exportBackup(){
+ const data={version:4,exportedAt:new Date().toISOString(),characters:characters,threadsByChar:threadsByChar,activeThread:activeThread,settings:settings};
+ const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+ const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="roleplay-backup-"+new Date().toISOString().slice(0,10)+".json";a.click();
+ setTimeout(function(){URL.revokeObjectURL(url);},1000);showToast("⬇️ Backup downloaded");
+}
+function importBackup(event){
+ const file=event.target.files[0];if(!file) return;
+ const reader=new FileReader();
+ reader.onload=function(){
+   try{
+     const data=JSON.parse(reader.result);if(!Array.isArray(data.characters)) throw new Error("Invalid");
+     characters=data.characters.map(normalizeChar);threadsByChar=data.threadsByChar||{};activeThread=data.activeThread||{};
+     settings=Object.assign({},DEFAULT_SETTINGS,data.settings||{});
+     saveData();applyTheme();applyI18n();renderHome();showToast("✅ Backup restored!");
+   }catch(e){showToast("⚠️ Could not import that file");}
+ };
+ reader.readAsText(file);event.target.value="";
+}
+function clearAllChats(){
+ showConfirm("Clear all chats?","Every character starts fresh. Characters stay.","Clear All",function(){
+   characters.forEach(function(c){const t=makeThread(c);threadsByChar[c.id]=[t];activeThread[c.id]=t.id;});
+   saveData();renderHome();if(currentChar){currentThread=getActiveThread(currentChar);renderMessages();}showToast("🧹 All chats cleared");
+ });
+}
+function deleteAllData(){
+ showConfirm("Delete EVERYTHING?","All characters, chats and settings on this phone will be erased.","Delete Everything",function(){
+   ["rp3_chars","rp3_threads","rp3_active","rp3_settings","rp_v2_chars","rp_v2_threads","rp_v2_active","rp_v2_settings","rp_chars","rp_chats","rp_api_key"].forEach(function(k){localStorage.removeItem(k);});
+   location.reload();
+ });
+}
+function showConfirm(title,msg,label,cb){document.getElementById("confirm-title").textContent=title;document.getElementById("confirm-msg").textContent=msg;document.getElementById("confirm-btn").textContent=label;confirmCallback=cb;openModal("confirm-modal");}
+function doConfirm(){closeModal("confirm-modal");if(confirmCallback){const cb=confirmCallback;confirmCallback=null;cb();}}
+function openModal(id){document.getElementById(id).classList.add("open");}
+function closeModal(id){document.getElementById(id).classList.remove("open");}
+function showToast(msg){const t=document.getElementById("toast");t.textContent=msg;t.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.remove("show");},2600);}
 
-function openModal(id){ document.getElementById(id).classList.add("open"); }
-function closeModal(id){ document.getElementById(id).classList.remove("open"); }
-
-renderHome();
+const msgInput=document.getElementById("msg-input");
+msgInput.addEventListener("keydown",function(e){if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();handleSendBtn();}});
+msgInput.addEventListener("input",autoResize);
+if(!(window.SpeechRecognition||window.webkitSpeechRecognition)) document.getElementById("mic-btn").style.display="none";
+document.querySelectorAll(".modal-bg").forEach(function(bg){bg.addEventListener("click",function(e){if(e.target===bg) bg.classList.remove("open");});});
+if("speechSynthesis" in window){try{speechSynthesis.onvoiceschanged=function(){populateVoices();};}catch(e){}}
+loadData();applyTheme();applyI18n();populateLangSelects();renderHome();updateVoiceBtn();
 </script>
 </body>
 </html>
