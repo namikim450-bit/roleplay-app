@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Icon Maker</title>
+<style>
+body{background:#12121f;color:#fff;font-family:system-ui,sans-serif;text-align:center;padding:24px;display:flex;flex-direction:column;gap:16px;align-items:center}
+img{border-radius:22%;box-shadow:0 12px 30px rgba(0,0,0,.5)}
+button{background:#e94560;color:#fff;border:0;border-radius:14px;padding:14px 20px;font-size:16px;font-weight:700;width:100%;max-width:300px}
+p{color:#aaa;font-size:13px;max-width:320px;line-height:1.4}
+</style>
+</head>
+<body>
+<h2>App Icon Maker</h2>
+<img id="p512" width="160" height="160" alt="icon preview">
+<button onclick="dl(192)">Download icon-192.png</button>
+<button onclick="dl(512)">Download icon-512.png</button>
+<p>Tap both buttons, then upload those 2 files to GitHub at /upload/main.</p>
+<script>
+function star(ctx,cx,cy,r,inner){
+  ctx.beginPath();
+  for(var i=0;i<8;i++){
+    var a=i*Math.PI/4-Math.PI/2,d=i%2===0?r:r*inner;
+    var x=cx+Math.cos(a)*d,y=cy+Math.sin(a)*d;
+    if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+  }
+  ctx.closePath();ctx.fill();
+}
+function makeCanvas(s){
+  var c=document.createElement("canvas");c.width=s;c.height=s;
+  var ctx=c.getContext("2d");
+  var g=ctx.createLinearGradient(0,0,s,s);
+  g.addColorStop(0,"#ff708c");g.addColorStop(0.55,"#e94560");g.addColorStop(1,"#b51d57");
+  ctx.fillStyle=g;ctx.fillRect(0,0,s,s);
+  ctx.fillStyle="#ffffff";star(ctx,s*0.44,s*0.54,s*0.26,0.28);
+  ctx.fillStyle="#ffe5a3";star(ctx,s*0.72,s*0.30,s*0.125,0.28);
+  ctx.fillStyle="#ffd6e0";star(ctx,s*0.73,s*0.62,s*0.07,0.28);
+  return c;
+}
+function dl(s){
+  makeCanvas(s).toBlob(function(blob){
+    var u=URL.createObjectURL(blob),a=document.createElement("a");
+    a.href=u;a.download="icon-"+s+".png";document.body.appendChild(a);a.click();a.remove();
+    setTimeout(function(){URL.revokeObjectURL(u);},2000);
+  },"image/png");
+}
+document.getElementById("p512").src=makeCanvas(512).toDataURL("image/png");
+</script>
+</body>
+</html>
