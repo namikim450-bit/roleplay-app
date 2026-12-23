@@ -1,5 +1,5 @@
-/* 🫧 Liquid Glass — personalization + small chat upgrades.
-   File: glass.js  •  Works on top of the app, nothing is replaced. */
+/* 🫧 Liquid Glass + PWA installer setup.
+   File: glass.js */
 (function(){
   "use strict";
   var root=document.documentElement,KEY="rp_glass_v1";
@@ -16,6 +16,26 @@
   }
   function save(){try{localStorage.setItem(KEY,JSON.stringify(prefs));}catch(e){}}
   apply();
+
+  /* ---- PWA setup (manifest + PNG icon + service worker) ---- */
+  function setupPWA(){
+    if(!document.querySelector('link[rel="manifest"]')){
+      var m=document.createElement("link");
+      m.rel="manifest";m.href="manifest.json";
+      document.head.appendChild(m);
+    }
+    if(!document.querySelector('link[rel="apple-touch-icon"]')){
+      var a=document.createElement("link");
+      a.rel="apple-touch-icon";a.href="icon-192.png";
+      document.head.appendChild(a);
+    }
+    if("serviceWorker" in navigator){
+      window.addEventListener("load",function(){
+        navigator.serviceWorker.register("./sw.js").catch(function(){});
+      });
+    }
+  }
+  setupPWA();
 
   /* ---- "Liquid Glass" card inside Settings ---- */
   function seg(title,key,opts){
