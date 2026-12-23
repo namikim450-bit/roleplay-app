@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#12121f" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>Roleplay AI</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    body {
+      background: #12121f;
+      color: #f0f0f5;
+      height: 100vh;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* Top Bar */
+    header {
+      background: #1b1b2f;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid #2b2b45;
+    }
+    header h1 { font-size: 18px; display: flex; align-items: center; gap: 8px; }
+    .icon-btn {
+      background: #2b2b45;
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    /* Screens */
+    .screen { display: none; flex: 1; flex-direction: column; overflow: hidden; }
+    .screen.active { display: flex; }
+
+    /* Character List Screen */
+    #home-list {
+      padding: 14px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .char-card {
+      background: #1b1b2f;
+      border: 1px solid #2b2b45;
+      border-radius: 16px;
+      padding: 14px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      cursor: pointer;
+    }
+    .char-card:active { background: #252542; }
+    .avatar {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      background: #2b2b45;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 26px;
+      flex-shrink: 0;
+    }
+    .char-info h2 { font-size: 16px; margin-bottom: 4px; }
+    .char-info p { font-size: 13px; color: #9a9ab8; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+    .fab {
+      margin: 12px 14px 16px;
+      padding: 14px;
+      background: #e94560;
+      color: white;
+      border: none;
+      border-radius: 14px;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    /* Chat Screen */
+    #chat-box {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .msg {
+      max-width: 82%;
+      padding: 10px 14px;
+      border-radius: 16px;
+      line-height: 1.45;
+      font-size: 15px;
+      word-wrap: break-word;
+    }
+    .msg.ai {
+      background: #22223b;
+      align-self: flex-start;
+      border-bottom-left-radius: 4px;
+    }
+    .msg.user {
+      background: #e94560;
+      color: #fff;
+      align-self: flex-end;
+      border-bottom-right-radius: 4px;
+    }
+    .msg em { color: #b8b8ff; font-style: italic; }
+    .msg.user em { color: #ffe0e6; }
+    .typing { font-size: 13px; color: #9a9ab8; padding-left: 6px; }
+
+    #input-bar {
+      background: #1b1b2f;
+      padding: 10px;
+      display: flex;
+      gap: 8px;
+      border-top: 1px solid #2b2b45;
+    }
+    #msg-input {
+      flex: 1;
+      background: #12121f;
+      color: #fff;
+      border: 1px solid #2b2b45;
+      border-radius: 20px;
+      padding: 11px 16px;
+      font-size: 16px;
+      outline: none;
+    }
+    #send-btn {
+      background: #e94560;
+      color: #fff;
+      border: none;
+      border-radius: 50%;
+      width: 44px;
+      height: 44px;
+      font-size: 18px;
+      cursor: pointer;
+    }
+
+    /* Modals (Settings & Create Character) */
+    .modal-bg {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.75);
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 10;
+    }
+    .modal-bg.open { display: flex; }
+    .modal {
+      background: #1b1b2f;
+      width: 100%;
+      max-width: 420px;
+      border-radius: 18px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    .modal h2 { font-size: 18px; margin-bottom: 4px; }
+    .modal label { font-size: 13px; color: #b5b5d0; }
+    .modal input, .modal textarea {
+      width: 100%;
+      background: #12121f;
+      color: #fff;
+      border: 1px solid #2b2b45;
+      border-radius: 10px;
+      padding: 10px;
+      font-size: 15px;
+    }
+    .modal textarea { min-height: 80px; resize: vertical; }
+    .row { display: flex; gap: 8px; margin-top: 6px; }
+    .btn-primary { flex: 1; background: #e94560; color: #fff; border: none; border-radius: 10px; padding: 12px; font-size: 15px; font-weight: bold; }
+    .btn-secondary { flex: 1; background: #2b2b45; color: #fff; border: none; border-radius: 10px; padding: 12px; font-size: 15px; }
+  </style>
+</head>
+<body>
+
+  <!-- HOME SCREEN -->
+  <div id="home-screen" class="screen active">
+    <header>
+      <h1>✨ Roleplay AI</h1>
+      <button class="icon-btn" onclick="openModal('settings-modal')">⚙️ API Key</button>
+    </header>
+    <div id="home-list"></div>
+    <button class="fab" onclick="openModal('create-modal')">+ Create New Character</button>
+  </div>
+
+  <!-- CHAT SCREEN -->
+  <div id="chat-screen" class="screen">
+    <header>
+      <button class="icon-btn" onclick="goHome()">← Back</button>
+      <h1 id="chat-title">Character</h1>
+      <button class="icon-btn" onclick="resetChat()">🔄</button>
+    </header>
+    <div id="chat-box"></div>
+    <div id="input-bar">
+      <input id="msg-input" placeholder="Message or *action*..." autocomplete="off" />
+      <button id="send-btn" onclick="sendMessage()">➤</button>
+    </div>
+  </div>
+
+  <!-- SETTINGS MODAL -->
+  <div id="settings-modal" class="modal-bg">
+    <div class="modal">
+      <h2>⚙️ Groq API Key</h2>
+      <p style="font-size:13px; color:#9a9ab8;">
+        Your key is saved ONLY on your phone, never uploaded anywhere. Get a free key at console.groq.com.
+      </p>
+      <input id="api-key-input" type="password" placeholder="gsk_..." />
+      <div class="row">
+        <button class="btn-secondary" onclick="closeModal('settings-modal')">Cancel</button>
+        <button class="btn-primary" onclick="saveApiKey()">Save Key</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CREATE CHARACTER MODAL -->
+  <div id="create-modal" class="modal-bg">
+    <div class="modal">
+      <h2>✨ Create Character</h2>
+      <label>Name</label>
+      <input id="new-name" placeholder="e.g. Sora" />
+      <label>Avatar Emoji</label>
+      <input id="new-avatar" placeholder="e.g. 🦊" value="🌟" />
+      <label>First Greeting</label>
+      <input id="new-greeting" placeholder="e.g. *waves happily* Hey! Ready for an adventure?" />
+      <label>Personality / Roleplay Instructions</label>
+      <textarea id="new-prompt" placeholder="Describe how they talk, their world, and their personality..."></textarea>
+      <div class="row">
+        <button class="btn-secondary" onclick="closeModal('create-modal')">Cancel</button>
+        <button class="btn-primary" onclick="createCharacter()">Create</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DEFAULT_CHARS = [
+      {
+        id: "luna",
+        name: "Luna",
+        avatar: "🌙",
+        greeting: "*looks up from a glowing spellbook and smiles* Oh, hi! I'm Luna. What adventure should we go on today?",
+        prompt: "You are Luna, a playful and curious fantasy elf mage. Always stay in character. Use *asterisks* for short actions. Reply in 1-3 sentences with warmth and personality. Never mention being an AI."
+      },
+      {
+        id: "kai",
+        name: "Kai",
+        avatar: "⚔️",
+        greeting: "*rests his hand on his sword hilt* Hmph. A traveler? State your business before me, Sir Kai.",
+        prompt: "You are Kai, a serious, proud, yet secretly kind royal knight. Always stay in character. Use *asterisks* for short actions. Reply in 1-3 sentences. Never mention being an AI."
+      }
+    ];
+
+    let characters = JSON.parse(localStorage.getItem("rp_chars")) || DEFAULT_CHARS;
+    let chats = JSON.parse(localStorage.getItem("rp_chats")) || {};
+    let currentChar = null;
+
+    function saveData() {
+      localStorage.setItem("rp_chars", JSON.stringify(characters));
+      localStorage.setItem("rp_chats", JSON.stringify(chats));
+    }
+
+    function renderHome() {
+      const list = document.getElementById("home-list");
+      list.innerHTML = "";
+      characters.forEach(c => {
+        const card = document.createElement("div");
+        card.className = "char-card";
+        card.onclick = () => openChat(c.id);
+        card.innerHTML = `
+          <div class="avatar">${escapeHtml(c.avatar)}</div>
+          <div class="char-info">
+            <h2>${escapeHtml(c.name)}</h2>
+            <p>${escapeHtml(c.greeting)}</p>
+          </div>
+        `;
+        list.appendChild(card);
+      });
+    }
+
+    function openChat(id) {
+      currentChar = characters.find(c => c.id === id);
+      if (!currentChar) return;
+
+      if (!chats[id] || chats[id].length === 0) {
+        chats[id] = [{ role: "assistant", content: currentChar.greeting }];
+        saveData();
+      }
+
+      document.getElementById("chat-title").textContent = currentChar.avatar + " " + currentChar.name;
+      document.getElementById("home-screen").classList.remove("active");
+      document.getElementById("chat-screen").classList.add("active");
+      renderMessages();
+
+      if (!localStorage.getItem("rp_api_key")) {
+        openModal("settings-modal");
+      }
+    }
+
+    function goHome() {
+      document.getElementById("chat-screen").classList.remove("active");
+      document.getElementById("home-screen").classList.add("active");
+    }
+
+    function resetChat() {
+      if (!currentChar) return;
+      if (confirm("Start a fresh chat with " + currentChar.name + "?")) {
+        chats[currentChar.id] = [{ role: "assistant", content: currentChar.greeting }];
+        saveData();
+        renderMessages();
+      }
+    }
+
+    function escapeHtml(text) {
+      return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    function formatRoleplay(text) {
+      return escapeHtml(text)
+        .replace(/\*([^*]+)\*/g, "<em>$1</em>")
+        .replace(/\n/g, "<br>");
+    }
+
+    function renderMessages(isTyping = false) {
+      const box = document.getElementById("chat-box");
+      box.innerHTML = "";
+      const history = chats[currentChar.id] || [];
+      history.forEach(m => {
+        const div = document.createElement("div");
+        div.className = "msg " + (m.role === "user" ? "user" : "ai");
+        div.innerHTML = formatRoleplay(m.content);
+        box.appendChild(div);
+      });
+      if (isTyping) {
+        const t = document.createElement("div");
+        t.className = "typing";
+        t.textContent = currentChar.name + " is typing...";
+        box.appendChild(t);
+      }
+      box.scrollTop = box.scrollHeight;
+    }
+
+    async function sendMessage() {
+      const apiKey = localStorage.getItem("rp_api_key");
+      if (!apiKey) {
+        openModal("settings-modal");
+        return;
+      }
+
+      const input = document.getElementById("msg-input");
+      const text = input.value.trim();
+      if (!text || !currentChar) return;
+
+      input.value = "";
+      chats[currentChar.id].push({ role: "user", content: text });
+      saveData();
+      renderMessages(true);
+
+      try {
+        const messages = [
+          { role: "system", content: currentChar.prompt },
+          ...chats[currentChar.id].slice(-20)
+        ];
+
+        const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+          method: "POST",
+          headers: {
+            "Authorization": "Bearer " + apiKey,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            model: "llama-3.3-70b-versatile",
+            messages: messages,
+            temperature: 0.9
+          })
+        });
+
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error?.message || "API error");
+
+        const reply = data.choices[0].message.content;
+        chats[currentChar.id].push({ role: "assistant", content: reply });
+        saveData();
+        renderMessages(false);
+      } catch (err) {
+        chats[currentChar.id].push({ role: "assistant", content: "⚠️ Error: " + err.message });
+        renderMessages(false);
+      }
+    }
+
+    document.getElementById("msg-input").addEventListener("keydown", e => {
+      if (e.key === "Enter") sendMessage();
+    });
+
+    function openModal(id) {
+      if (id === "settings-modal") {
+        document.getElementById("api-key-input").value = localStorage.getItem("rp_api_key") || "";
+      }
+      document.getElementById(id).classList.add("open");
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove("open");
+    }
+
+    function saveApiKey() {
+      const key = document.getElementById("api-key-input").value.trim();
+      if (!key) return alert("Please paste your Groq API key.");
+      localStorage.setItem("rp_api_key", key);
+      closeModal("settings-modal");
+    }
+
+    function createCharacter() {
+      const name = document.getElementById("new-name").value.trim();
+      const avatar = document.getElementById("new-avatar").value.trim() || "🌟";
+      const greeting = document.getElementById("new-greeting").value.trim() || "Hello!";
+      const prompt = document.getElementById("new-prompt").value.trim();
+
+      if (!name || !prompt) return alert("Please fill in at least a Name and Personality.");
+
+      const newChar = {
+        id: "char_" + Date.now(),
+        name,
+        avatar,
+        greeting,
+        prompt: prompt + " Always stay in character. Use *asterisks* for actions. Never mention being an AI."
+      };
+
+      characters.push(newChar);
+      saveData();
+      renderHome();
+      closeModal("create-modal");
+
+      document.getElementById("new-name").value = "";
+      document.getElementById("new-greeting").value = "";
+      document.getElementById("new-prompt").value = "";
+    }
+
+    renderHome();
+  </script>
+</body>
+</html>
